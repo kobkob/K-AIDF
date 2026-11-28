@@ -6,6 +6,17 @@ The format is based on Keep a Changelog and the project follows SemVer while in 
 
 ## [Unreleased]
 
+### Added
+
+- The default doctrine under `docs/00-overview/` is complete: `kaidf`, `principles`, `decision-rights` and `glossary` are written, with no pending markers. A test checks that every canonical file exists, has content and carries no pending marker (#12)
+- The default spec ships a synthetic golden example for each Basic phase under `docs/<phase>/examples/`, with the front matter v2 and every section of the phase's template. A test checks each one (Refs #164)
+
+### Changed
+
+- A file takes its body from `content:` or from `inline:`, never from both; a spec with both is refused. The spec `version` must be one the generator reads (`1.0`), and the CLI reports it (#25)
+- Contract version 2 declares `data/` as a required root and `policy/` as optional. `specs/contract.example.yaml` is tested against the default spec (#132)
+- The five KAIDF-AMM maturity levels are spelled Experimental, Assisted, Operational, Managed and Transformative in the maturity document and in the root manifesto, with a regression test (#131)
+
 ## [0.6.4] - 2026-11-23
 
 ### Security

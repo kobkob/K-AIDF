@@ -6,6 +6,10 @@ The format is based on Keep a Changelog and the project follows SemVer while in 
 
 ## [Unreleased]
 
+### Changed
+
+- `IMPLEMENTATION.md` describes the static bearer-token model and the removal of the OAuth stubs, instead of an OAuth 2.1 flow that is not implemented (#107)
+
 ## [0.6.4] - 2026-11-23
 
 ### Changed
