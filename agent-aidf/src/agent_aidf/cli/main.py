@@ -80,6 +80,7 @@ from ..workspace_commands import (
     add_workspace_subcommands,
     dispatch_workspace_command,
 )
+from ..workspace_env import load_workspace_env
 from .help import command_parser, main_epilog, run_help
 
 PACKAGE_DISTRIBUTION = "agent-aidf"
@@ -1359,6 +1360,9 @@ def _run_cli(argv: list[str]) -> int:
 
 
 def main() -> int:
+    # The workspace settings first: model and endpoint choices made by `make workspace-up` must be
+    # in the environment before any controller is built. Variables already set still win.
+    load_workspace_env()
     # Load extensions once at boot, so their prompt interceptors apply to the TUI and shell too.
     active_registry()
     argv = sys.argv[1:]

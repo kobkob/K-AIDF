@@ -39,6 +39,13 @@ fi
 echo "Pulling ${MODEL} (this can take a while on first run)..."
 docker exec aidf-ollama ollama pull "${MODEL}"
 
+# The model must be in the Ollama data volume (ollama_data), where the container keeps it.
+# Confirm it there, so a pull that did not persist fails here and not later in kob.
+if ! docker exec aidf-ollama ollama list | awk 'NR > 1 { print $1 }' | grep -qxF "${MODEL}"; then
+  echo "Model ${MODEL} is not in the Ollama volume after the pull. Check 'make workspace-logs'." >&2
+  exit 1
+fi
+
 ENV_FILE="${KAIDF_WORKSPACE_ROOT}/.env"
 touch "${ENV_FILE}"
 
@@ -51,7 +58,6 @@ set_env_var() {
   fi
 }
 
-set_env_var "KAIDF_LOCAL_INFERENCE" "true"
 set_env_var "OLLAMA_HOST" "http://localhost:11434"
 set_env_var "AIDF_MODEL" "${MODEL}"
 
