@@ -17,6 +17,8 @@ The format is based on Keep a Changelog and the project follows SemVer while in 
 - `kob scan` registers each detected `apps/<id>` by reference: a manifest in `.kaidf/apps/<id>/` whose entrypoint points at the project's own `main.py`. No source is copied, an existing manifest is never overwritten, and nothing is started (#157)
 - The web UI's Mentor Q&A panel lists answered questions with their categories, documents and actions, and the pending question apart. It reads `GET /api/mentor/transcript` and refreshes after each mentor turn (#159)
 
+- `kob init` ships a synthetic golden example for each Basic phase under `docs/<phase>/examples/`, so the mentor grounds its drafts from the first run. A test checks that the example reaches the mentor's prompt (Refs #164)
+
 ### Changed
 
 - The `.deb` depends only on `python3` and `python3-venv`. Its Python libraries go into a private virtualenv at `/usr/lib/kaidf/venv`, created by the postinst from `requirements.txt`, because Ubuntu 22.04's packages are older than the agent needs (for example `python3-textual` 0.1.13). If the libraries are missing, `kob` says to run `install-deps.sh` instead of raising a traceback (#158)

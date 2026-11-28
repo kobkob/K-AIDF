@@ -18,11 +18,18 @@ The format is based on Keep a Changelog and the workspace follows SemVer while i
 - `agent-aidf`: `kob scan` registers each detected `apps/<id>` by reference: a manifest in `.kaidf/apps/<id>/` whose entrypoint points at the project's own `main.py`. No source is copied, an existing manifest is never overwritten, and nothing is started (#157)
 - `agent-aidf` web UI: the Mentor Q&A panel lists answered questions with their categories, documents and actions, and the pending question apart. It reads `GET /api/mentor/transcript` and refreshes after each mentor turn (#159)
 
+- `kobkob-kaidf-generator`: the default doctrine under `docs/00-overview/` is complete: `kaidf`, `principles`, `decision-rights` and `glossary` are written, with no pending markers (#12)
+- `agent-aidf` and `kobkob-kaidf-generator`: `kob init` ships a synthetic golden example for each Basic phase under `docs/<phase>/examples/`, so the mentor grounds its drafts from the first run. A test checks that the example reaches the mentor's prompt (Refs #164)
+
 ### Changed
 
 - `agent-aidf` packaging: the `.deb` depends only on `python3` and `python3-venv`. Its Python libraries go into a private virtualenv at `/usr/lib/kaidf/venv`, created by the postinst from `requirements.txt`, because Ubuntu 22.04's packages are older than the agent needs (for example `python3-textual` 0.1.13). If the libraries are missing, `kob` says to run `install-deps.sh` instead of raising a traceback (#158)
 - `agent-aidf` mentor: the prompt carries the phase's canonical template, its required sections, the Front Matter v2 skeleton, the audit criteria and a golden example when the project ships one, within a character budget (#164)
 - `agent-aidf` mentor: a drafted file is checked before it is offered (front matter, visibility, credentials, template sections, echo of the template, JSON and YAML). A failing draft goes back to the model for up to two repairs and is not offered if it still fails; the phase acceptance gate uses the same checks (#165)
+- `kobkob-kaidf-generator`: a file takes its body from `content:` or from `inline:`, never from both, and the spec `version` must be one the generator reads (`1.0`). The generator reports the version it used (#25)
+- `kobkob-kaidf-generator`: contract version 2 declares `data/` as a required root and `policy/` as optional. The machine-readable example is tested against the default spec (#132)
+- `kobkob-kaidf-generator`: the five KAIDF-AMM maturity levels have one spelling everywhere: Experimental, Assisted, Operational, Managed and Transformative. The maturity document and the root manifesto are corrected, with a regression test (#131)
+- Workspace docs: `mcp-aidf/IMPLEMENTATION.md` describes the static bearer-token model, and `CONTEXT.md` describes the monorepo instead of nested repositories (#107)
 
 ## [0.6.4] - 2026-11-23
 
