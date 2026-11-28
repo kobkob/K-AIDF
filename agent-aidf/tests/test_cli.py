@@ -220,7 +220,7 @@ def test_mentor_command_persists_workflow_between_invocations(tmp_path: Path) ->
     first = _run_project("mentor", project=project)
     second = _run_project(
         "mentor",
-        "We need a transparent localhost web app with human review before release.",
+        "/app web We need a transparent local review page with human review before release.",
         project=project,
     )
     status = _run_project("mentor", "--status", project=project)
@@ -233,8 +233,7 @@ def test_mentor_command_persists_workflow_between_invocations(tmp_path: Path) ->
     assert status.returncode == 0
     assert "step_count: 1" in status.stdout
     assert "current_app_id: mentor-web-app" in status.stdout
-    assert "http://127.0.0.1:" in status.stdout
-    _run_project("app-stop", "mentor-web-app", project=project)
+    assert "kob app-run mentor-web-app" in second.stdout
 
 
 def test_mentor_reset_clears_persisted_state(tmp_path: Path) -> None:
@@ -254,12 +253,12 @@ def test_mentor_status_tracks_new_current_app_after_spawn(tmp_path: Path) -> Non
     _run_project("mentor", project=project)
     _run_project(
         "mentor",
-        "We need a transparent localhost web app with human review before release.",
+        "/app web We need a transparent local review page with human review before release.",
         project=project,
     )
     second = _run_project(
         "mentor",
-        "We also need a separate terminal shell app for internal reviewers to capture checklist "
+        "/app shell We also need a separate terminal checklist for internal reviewers to capture "
         "notes.",
         project=project,
     )
@@ -268,7 +267,6 @@ def test_mentor_status_tracks_new_current_app_after_spawn(tmp_path: Path) -> Non
     assert second.returncode == 0
     assert "spawned new persistent shell instant app 'mentor-shell-app'" in second.stdout
     assert "current_app_id: mentor-shell-app" in status.stdout
-    _run_project("app-stop", "mentor-web-app", project=project)
 
 
 def test_app_run_runtime_and_stop_commands(tmp_path: Path) -> None:

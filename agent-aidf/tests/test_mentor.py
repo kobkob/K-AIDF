@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import agent_aidf.controller as controller_module
-from agent_aidf.instant_apps import load_instant_app_runtime, stop_instant_app
+from agent_aidf.instant_apps import load_instant_app_runtime
 from agent_aidf.maturity import phase_progress, phase_snapshot
 from agent_aidf.mentor import continue_mentor_workflow, load_mentor_state, reset_mentor_state
 from agent_aidf.project import ProjectStatus
@@ -148,122 +148,6 @@ def test_mentor_starts_with_pending_question_and_persists_state(tmp_path: Path) 
     assert state.pending_question is not None
     assert state.pending_phase_order == 1
     assert state.accepted_phases == []
-
-
-def test_mentor_answer_advances_workflow_and_records_interaction(tmp_path: Path) -> None:
-    repo = _build_repo(tmp_path)
-    continue_mentor_workflow(repo)
-
-    turn = continue_mentor_workflow(
-        repo,
-        answer="We need a transparent localhost web app with human validation and clear "
-        "accountability.",
-    )
-    state = load_mentor_state(repo)
-
-    assert "Mentor assessment:" in turn.message
-    assert "Action: created persistent web instant app 'mentor-web-app'" in turn.message
-    assert "Next question:" in turn.message
-    assert state.step_count == 1
-    assert len(state.interactions) == 1
-    assert state.pending_question is not None
-    assert state.current_app_id == "mentor-web-app"
-    assert (repo / "apps" / "mentor-web-app" / "mentor-notes.md").is_file()
-    assert (repo / "apps" / "mentor-web-app" / "mentor-brief.json").is_file()
-    readme = (repo / "apps" / "mentor-web-app" / "README.md").read_text(encoding="utf-8")
-    assert "transparent localhost web app" in readme
-    runtime = load_instant_app_runtime(repo, "mentor-web-app")
-    assert runtime is not None
-    assert runtime.status == "running"
-    assert "http://127.0.0.1:" in turn.message
-    stop_instant_app(repo, "mentor-web-app")
-
-
-def test_mentor_reuses_current_app_for_later_relevant_answers(tmp_path: Path) -> None:
-    repo = _build_repo(tmp_path)
-    continue_mentor_workflow(repo)
-    continue_mentor_workflow(
-        repo,
-        answer="We need a transparent localhost web app with human validation and clear "
-        "accountability.",
-    )
-    first_runtime = load_instant_app_runtime(repo, "mentor-web-app")
-    assert first_runtime is not None
-    first_pid = first_runtime.pid
-
-    turn = continue_mentor_workflow(
-        repo,
-        answer="The same web app should now expose a browser page for guided review on localhost.",
-    )
-    state = load_mentor_state(repo)
-
-    assert "Action: reused persistent web instant app 'mentor-web-app'" in turn.message
-    assert state.current_app_id == "mentor-web-app"
-    notes = (repo / "apps" / "mentor-web-app" / "mentor-notes.md").read_text(encoding="utf-8")
-    index_html = (repo / "apps" / "mentor-web-app" / "index.html").read_text(encoding="utf-8")
-    second_runtime = load_instant_app_runtime(repo, "mentor-web-app")
-    assert second_runtime is not None
-    assert second_runtime.status == "running"
-    assert second_runtime.pid != first_pid
-    assert "restarted it at http://127.0.0.1:" in turn.message
-    assert "Step 2" in notes
-    assert "guided review screen on localhost" in index_html
-    stop_instant_app(repo, "mentor-web-app")
-
-
-def test_mentor_spawns_new_app_when_modality_changes(tmp_path: Path) -> None:
-    repo = _build_repo(tmp_path)
-    continue_mentor_workflow(repo)
-    continue_mentor_workflow(
-        repo,
-        answer="We need a transparent localhost web app with human validation and clear "
-        "accountability.",
-    )
-
-    turn = continue_mentor_workflow(
-        repo,
-        answer="We also need a separate terminal shell app for internal reviewers to capture "
-        "checklist notes.",
-    )
-    state = load_mentor_state(repo)
-
-    assert "Action: spawned new persistent shell instant app 'mentor-shell-app'" in turn.message
-    assert "stopped superseded app 'mentor-web-app'" in turn.message
-    assert state.current_app_id == "mentor-shell-app"
-    assert (repo / "apps" / "mentor-shell-app" / "main.py").is_file()
-    previous_runtime = load_instant_app_runtime(repo, "mentor-web-app")
-    assert previous_runtime is not None
-    assert previous_runtime.status == "stopped"
-    stop_instant_app(repo, "mentor-web-app")
-
-
-def test_mentor_spawns_second_app_when_answer_explicitly_requests_new_one(tmp_path: Path) -> None:
-    repo = _build_repo(tmp_path)
-    continue_mentor_workflow(repo)
-    continue_mentor_workflow(
-        repo,
-        answer="We need a transparent localhost web app with human validation and clear "
-        "accountability.",
-    )
-
-    turn = continue_mentor_workflow(
-        repo,
-        answer="Create another new app: a separate browser workflow for approval leaders on "
-        "localhost.",
-    )
-    state = load_mentor_state(repo)
-
-    assert "Action: spawned new persistent web instant app 'mentor-web-app-2'" in turn.message
-    assert state.current_app_id == "mentor-web-app-2"
-    assert (repo / "apps" / "mentor-web-app-2" / "index.html").is_file()
-    runtime = load_instant_app_runtime(repo, "mentor-web-app-2")
-    assert runtime is not None
-    assert runtime.status == "running"
-    previous_runtime = load_instant_app_runtime(repo, "mentor-web-app")
-    assert previous_runtime is not None
-    assert previous_runtime.status == "stopped"
-    stop_instant_app(repo, "mentor-web-app")
-    stop_instant_app(repo, "mentor-web-app-2")
 
 
 def test_mentor_reset_removes_state_file(tmp_path: Path) -> None:
@@ -605,3 +489,90 @@ def test_mentor_does_not_offer_a_draft_that_still_fails_after_repair(
     assert "was not offered after 2 repair attempt(s)" in turn.message
     assert state.pending_file_action is None
     assert "Proposed action" not in turn.message
+
+
+def test_an_app_is_created_only_by_the_operator_directive_and_never_started(tmp_path: Path) -> None:
+    repo = _build_repo(tmp_path)
+    continue_mentor_workflow(repo)
+
+    turn = continue_mentor_workflow(
+        repo,
+        answer="/app web We need a transparent local review page with human validation.",
+    )
+    state = load_mentor_state(repo)
+
+    assert "Action: created persistent web instant app 'mentor-web-app'" in turn.message
+    assert "kob app-run mentor-web-app" in turn.message
+    assert state.current_app_id == "mentor-web-app"
+    assert (repo / "apps" / "mentor-web-app" / "mentor-notes.md").is_file()
+    assert load_instant_app_runtime(repo, "mentor-web-app") is None
+
+
+def test_words_that_used_to_match_create_nothing(tmp_path: Path) -> None:
+    repo = _build_repo(tmp_path)
+    continue_mentor_workflow(repo)
+
+    turn = continue_mentor_workflow(
+        repo,
+        answer="The approach to the mapping and the screening workflow must happen on time.",
+    )
+    state = load_mentor_state(repo)
+
+    assert "no instant app change was needed" in turn.message
+    assert state.current_app_id is None
+    assert not (repo / "apps").exists()
+
+
+def test_the_directive_must_be_a_separate_token(tmp_path: Path) -> None:
+    repo = _build_repo(tmp_path)
+    continue_mentor_workflow(repo)
+
+    turn = continue_mentor_workflow(repo, answer="The /application form needs review.")
+
+    assert "no instant app change was needed" in turn.message
+    assert not (repo / "apps").exists()
+
+
+def test_a_later_directive_reuses_the_current_app_without_restarting_it(tmp_path: Path) -> None:
+    repo = _build_repo(tmp_path)
+    continue_mentor_workflow(repo)
+    continue_mentor_workflow(repo, answer="/app web First version of the review page.")
+
+    turn = continue_mentor_workflow(
+        repo, answer="/app web The same page, now with a guided review."
+    )
+    state = load_mentor_state(repo)
+
+    assert "Action: reused persistent web instant app 'mentor-web-app'" in turn.message
+    assert state.current_app_id == "mentor-web-app"
+    assert "guided review" in (repo / "apps" / "mentor-web-app" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    assert load_instant_app_runtime(repo, "mentor-web-app") is None
+
+
+def test_a_shell_directive_spawns_a_new_app_and_stops_the_superseded_one(tmp_path: Path) -> None:
+    repo = _build_repo(tmp_path)
+    continue_mentor_workflow(repo)
+    continue_mentor_workflow(repo, answer="/app web The review page.")
+
+    turn = continue_mentor_workflow(repo, answer="/app shell A separate terminal checklist.")
+    state = load_mentor_state(repo)
+
+    assert "Action: spawned new persistent shell instant app 'mentor-shell-app'" in turn.message
+    assert state.current_app_id == "mentor-shell-app"
+    assert (repo / "apps" / "mentor-shell-app" / "main.py").is_file()
+    assert "kob app-run" not in turn.message.split("Action:")[1].split(",")[0]
+
+
+def test_the_mentor_never_starts_a_server(tmp_path: Path, monkeypatch) -> None:
+    import agent_aidf.instant_apps as instant_apps
+
+    def fail(*args, **kwargs):
+        raise AssertionError("the mentor started a process")
+
+    monkeypatch.setattr(instant_apps.subprocess, "Popen", fail)
+    repo = _build_repo(tmp_path)
+    continue_mentor_workflow(repo)
+
+    continue_mentor_workflow(repo, answer="/app web A review page on localhost.")

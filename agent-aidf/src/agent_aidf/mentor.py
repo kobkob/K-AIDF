@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -16,7 +17,6 @@ from .instant_apps import (
     get_instant_app,
     list_instant_apps,
     load_instant_app_runtime,
-    run_instant_app,
     stop_instant_app,
 )
 from .repo import Document, load_documents, resolve_repo_root
@@ -721,47 +721,30 @@ def _apply_answer_actions(
         answer=answer,
         mentor_reply=mentor_reply,
     )
-    runtime_summary = ""
-    if app.kind == "web":
-        runtime = load_instant_app_runtime(repo_root, app.app_id)
-        if runtime is not None and runtime.status == "running":
-            port = runtime.port
-            stop_instant_app(repo_root, app.app_id)
-            runtime = run_instant_app(repo_root, app.app_id, port=port)
-            runtime_summary = f" and restarted it at http://127.0.0.1:{runtime.port}"
-        else:
-            runtime = run_instant_app(repo_root, app.app_id)
-            runtime_summary = f" and started it at http://127.0.0.1:{runtime.port}"
+    # The mentor writes and refreshes the app's files, and stops a superseded app. It never starts
+    # or restarts a server: a web app runs only when the operator asks with `kob app-run`.
     previous_runtime_summary = _stop_superseded_app(repo_root, previous_app_id, app.app_id)
-    if created:
-        return (
-            f"{spawn_mode} persistent {app.kind} instant app '{app.app_id}', wrote mentor notes to "
-            f"{notes_path}, "
-            f"and refreshed app files from {brief_path}{runtime_summary}{previous_runtime_summary}",
-            app.app_id,
-        )
+    run_hint = f"; start it with `kob app-run {app.app_id}`" if app.kind == "web" else ""
+    notes_verb = "wrote" if created else "appended"
     return (
-        f"{spawn_mode} persistent {app.kind} instant app '{app.app_id}', appended mentor notes to "
-        f"{notes_path}, "
-        f"and refreshed app files from {brief_path}{runtime_summary}{previous_runtime_summary}",
+        f"{spawn_mode} persistent {app.kind} instant app '{app.app_id}', {notes_verb} mentor notes "
+        f"to {notes_path}, and refreshed app files from {brief_path}"
+        f"{run_hint}{previous_runtime_summary}",
         app.app_id,
     )
 
 
+# An app is created only when the operator's own answer carries this directive: `/app` (web),
+# `/app web` or `/app shell`. A word such as "app", "interface" or "workflow" in an answer, or
+# anything the model writes, never creates or starts an app.
+_APP_DIRECTIVE = re.compile(r"(?<!\S)/app(?:[ -](web|shell))?(?!\S)", re.IGNORECASE)
+
+
 def _infer_app_action(answer: str) -> str | None:
-    answer_norm = answer.casefold()
-    if not any(
-        term in answer_norm
-        for term in ["app", "prototype", "localhost", "interface", "workflow", "screen"]
-    ):
+    match = _APP_DIRECTIVE.search(answer)
+    if match is None:
         return None
-    if any(
-        term in answer_norm for term in ["web", "browser", "page", "site", "server", "http", "ui"]
-    ):
-        return "web"
-    if any(term in answer_norm for term in ["shell", "terminal", "cli", "console"]):
-        return "shell"
-    return "web"
+    return (match.group(1) or "web").casefold()
 
 
 def _choose_app_target(
@@ -779,14 +762,13 @@ def _choose_app_target(
     return current.app_id, "reused"
 
 
+_NEW_APP_REQUEST = re.compile(r"\b(separate|another|second|new app|new interface)\b", re.IGNORECASE)
+
+
 def _should_spawn_new_app(current_kind: str, *, action: str, answer: str) -> bool:
     if current_kind != action:
         return True
-    answer_norm = answer.casefold()
-    return any(
-        term in answer_norm
-        for term in ["separate", "another", "second", "new app", "new interface"]
-    )
+    return _NEW_APP_REQUEST.search(answer) is not None
 
 
 def _next_app_id(repo_root: Path, action: str) -> str:
