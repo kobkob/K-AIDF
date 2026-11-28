@@ -49,8 +49,10 @@ FILLED_IN = {
     "policy/pii-masking-rules.yaml": "version: '1.0'\nrules:\n  - field: email\n    mask: hash\n",
     "policy/hitl-config.yaml": "review_required:\n  - decision: publish\n    reviewer_role: dpo\n",
     "policy/budget.yaml": "max_tokens: 4096\nrequest_timeout_seconds: 30\nlocal_fallback: true\n",
-    "docs/20-ethical-model/risk-assessment.json": '{"risk_class": "minimal", "risks": []}',
-    "docs/20-ethical-model/explicability-schema.json": '{"decision_types": []}',
+    "docs/20-ethical-model/risk-assessment.json": '{"risk_class": "minimal", "risks": '
+    '[{"id": "R1", "level": "low", "mitigation": "human review"}]}',
+    "docs/20-ethical-model/explicability-schema.json": '{"decision_types": '
+    '[{"name": "publish", "explanation": "a person reviews each item"}]}',
     "data/manifests/dataset-audit.yaml": "datasets:\n  - id: demo\n    audit_status: passed\n",
 }
 

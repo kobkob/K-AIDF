@@ -79,15 +79,19 @@ def test_create_basic_contract_uses_mentor_state_and_current_app_context(tmp_pat
     continue_mentor_workflow(repo)
     continue_mentor_workflow(
         repo,
-        answer="We need a transparent localhost web app with human validation and clear "
-        "accountability.",
+        answer="/app web We need a transparent localhost review page with human validation "
+        "and clear accountability.",
     )
 
     contract = create_basic_contract(repo)
 
     assert contract.current_app_id == "mentor-web-app"
-    assert contract.current_app_url is not None
-    assert "latest_answer=We need a transparent localhost web app" in contract.source_summary
+    # The mentor never starts a server, so no URL is reported until `kob app-run`.
+    assert contract.current_app_url is None
+    assert (
+        "latest_answer=/app web We need a transparent localhost review page"
+        in contract.source_summary
+    )
     loaded = get_contract(repo, contract.contract_id)
     assert loaded is not None
     assert loaded.current_app_id == "mentor-web-app"

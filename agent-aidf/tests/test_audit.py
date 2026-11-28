@@ -50,13 +50,28 @@ def _complete_repo(root: Path) -> Path:
     _write(root / ".kaidf/README.md", FRONT_MATTER)
     _write(root / ".kaidf/docs/00-overview/kaidf.md", FRONT_MATTER)
     _write(root / ".kaidf/mentor-workflow.json", '{"phase": "01"}')
-    _write(root / ".kaidf/policy/pii-masking-rules.yaml", "rules:\n  - email\n")
-    _write(root / ".kaidf/policy/hitl-config.yaml", "reviewer: human\n")
+    _write(
+        root / ".kaidf/policy/pii-masking-rules.yaml", "rules:\n  - field: email\n    mask: hash\n"
+    )
+    _write(
+        root / ".kaidf/policy/hitl-config.yaml",
+        "review_required:\n  - decision: publish\n    reviewer_role: dpo\n",
+    )
     _write(root / ".kaidf/policy/budget.yaml", GOOD_BUDGET)
     _write(root / "specs/kaidf.yaml", "version: '1.0'\nrepo:\n  name: demo\n")
-    _write(root / "docs/20-ethical-model/risk-assessment.json", '{"risk": "low"}')
-    _write(root / "docs/20-ethical-model/explicability-schema.json", '{"fields": []}')
-    _write(root / "data/manifests/dataset-audit.yaml", "dataset: demo\n")
+    _write(
+        root / "docs/20-ethical-model/risk-assessment.json",
+        '{"risk_class": "minimal", "risks": '
+        '[{"id": "R1", "level": "low", "mitigation": "human review"}]}',
+    )
+    _write(
+        root / "docs/20-ethical-model/explicability-schema.json",
+        '{"decision_types": [{"name": "publish", "explanation": "a person reviews each item"}]}',
+    )
+    _write(
+        root / "data/manifests/dataset-audit.yaml",
+        "datasets:\n  - id: demo\n    audit_status: passed\n",
+    )
     _write(root / SKILLS_FIXTURE_PATH, VALID_SKILLS)
     _write(root / ".github/workflows/ci.yml", "jobs:\n  test:\n    steps:\n      - run: pytest\n")
     return root
@@ -295,6 +310,8 @@ def test_pii_rules_must_be_a_non_empty_mapping(tmp_path: Path) -> None:
         _write(rules, content)
         assert _check(run_audit(tmp_path), "pii-masking-rules").points == 0
     _write(rules, "email: mask\n")
+    assert _check(run_audit(tmp_path), "pii-masking-rules").points == 0
+    _write(rules, "rules:\n  - field: email\n    mask: hash\n")
     assert _check(run_audit(tmp_path), "pii-masking-rules").points == 10
 
 
@@ -343,6 +360,16 @@ def test_front_matter_score_is_the_fraction_of_complete_documents(tmp_path: Path
     assert check.points == 1
 
 
+COMPLETE_REGULATORY = {
+    "risk-assessment": '{"risk_class": "minimal", "risks": '
+    '[{"id": "R1", "level": "low", "mitigation": "human review"}]}',
+    "explicability-schema": '{"decision_types": '
+    '[{"name": "publish", "explanation": "a person reviews each item"}]}',
+    "hitl-config": "review_required:\n  - decision: publish\n    reviewer_role: dpo\n",
+    "dataset-audit": "datasets:\n  - id: demo\n    audit_status: passed\n",
+}
+
+
 @pytest.mark.parametrize(
     ("relative", "check_id"),
     [
@@ -358,7 +385,12 @@ def test_regulatory_artifacts_must_exist_and_be_non_empty(
     assert _check(run_audit(tmp_path), check_id).points == 0
     _write(tmp_path / relative, "")
     assert _check(run_audit(tmp_path), check_id).points == 0
+    # Present, but without the content the check asks for: still no points, and told so.
     _write(tmp_path / relative, "present: true\n")
+    check = _check(run_audit(tmp_path), check_id)
+    assert check.points == 0
+    assert "present but" in check.detail
+    _write(tmp_path / relative, COMPLETE_REGULATORY[check_id])
     assert _check(run_audit(tmp_path), check_id).points == 5
 
 
@@ -820,7 +852,11 @@ def test_project_layout_resolves_scaffold_artifacts_under_dot_kaidf(tmp_path: Pa
     _write(tmp_path / ".kaidf/docs/00-overview/kaidf.md", FRONT_MATTER)
     _write(tmp_path / ".kaidf/data/manifests/skills.yaml", VALID_SKILLS)
     _write(tmp_path / ".kaidf/specs/kaidf.yaml", "version: '1.0'\n")
-    _write(tmp_path / ".kaidf/docs/20-ethical-model/risk-assessment.json", '{"risk": "low"}')
+    _write(
+        tmp_path / ".kaidf/docs/20-ethical-model/risk-assessment.json",
+        '{"risk_class": "minimal", "risks": '
+        '[{"id": "R1", "level": "low", "mitigation": "human review"}]}',
+    )
 
     result = run_audit(tmp_path)
 
@@ -832,7 +868,7 @@ def test_project_layout_resolves_scaffold_artifacts_under_dot_kaidf(tmp_path: Pa
     assert _check(result, "specs-parse").points == 4
     assert _check(result, "risk-assessment").points == 5
     assert _check(result, "risk-assessment").detail == (
-        ".kaidf/docs/20-ethical-model/risk-assessment.json present"
+        ".kaidf/docs/20-ethical-model/risk-assessment.json present with the required content"
     )
 
 
@@ -975,9 +1011,9 @@ def test_placeholder_artifacts_score_zero_and_ask_to_be_filled_in(
 def test_placeholder_rule_needs_a_top_level_key_that_is_exactly_true(tmp_path: Path) -> None:
     rules = tmp_path / ".kaidf/policy/pii-masking-rules.yaml"
     for content in [
-        "placeholder: false\nrules: [email]\n",
-        "placeholder: 'true'\nrules: [email]\n",
-        "rules:\n  placeholder: true\n",
+        "placeholder: false\nrules:\n  - field: email\n    mask: hash\n",
+        "placeholder: 'true'\nrules:\n  - field: email\n    mask: hash\n",
+        "rules:\n  - field: email\n    mask: hash\nnote:\n  placeholder: true\n",
     ]:
         _write(rules, content)
         assert _check(run_audit(tmp_path), "pii-masking-rules").points == 10, content

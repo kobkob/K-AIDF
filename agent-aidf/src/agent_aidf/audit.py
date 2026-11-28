@@ -411,6 +411,8 @@ class Outcome:
     detail: str
     path: str | None = None
     placeholder: bool = False
+    # The artifact exists and is not a placeholder, but its content does not meet the check.
+    substance: bool = False
 
 
 CheckFn = Callable[[Layout], Outcome]
@@ -490,7 +492,47 @@ def _check_pii_rules(layout: Layout) -> Outcome:
         return Outcome(0.0, f"{shown} missing, empty or not a YAML mapping", shown)
     if _is_placeholder(rules):
         return _placeholder_outcome(shown)
-    return Outcome(1.0, f"{shown} present and parseable", shown)
+    return _substantive(shown, rules, SUBSTANCE["pii-masking-rules"])
+
+
+def _rows(mapping: dict[str, Any] | None, key: str) -> list[dict[str, Any]] | None:
+    value = mapping.get(key) if mapping else None
+    if not isinstance(value, list) or not value:
+        return None
+    rows = [item for item in value if isinstance(item, dict)]
+    return rows if len(rows) == len(value) else None
+
+
+def _needs_fields(mapping: dict[str, Any] | None, key: str, fields: tuple[str, ...]) -> str | None:
+    """None when `mapping[key]` is a non-empty list of mappings, each with every field filled in.
+    Otherwise the reason, in words that name the list and the field."""
+    rows = _rows(mapping, key)
+    if rows is None:
+        return f"it needs a non-empty {key} list"
+    for index, row in enumerate(rows):
+        missing = [field for field in fields if not str(row.get(field) or "").strip()]
+        if missing:
+            return f"{key}[{index}] needs {', '.join(missing)}"
+    return None
+
+
+# Substance checks: what a filled-in artifact must contain, beyond existing. Keyed by check id.
+SUBSTANCE: dict[str, Callable[[dict[str, Any] | None], str | None]] = {
+    "pii-masking-rules": lambda m: _needs_fields(m, "rules", ("field", "mask")),
+    "hitl-config": lambda m: _needs_fields(m, "review_required", ("decision", "reviewer_role")),
+    "risk-assessment": lambda m: _needs_fields(m, "risks", ("id", "level", "mitigation")),
+    "explicability-schema": lambda m: _needs_fields(m, "decision_types", ("name", "explanation")),
+    "dataset-audit": lambda m: _needs_fields(m, "datasets", ("id", "audit_status")),
+}
+
+
+def _substantive(
+    shown: str, mapping: dict[str, Any] | None, check: Callable[[Any], str | None]
+) -> Outcome:
+    reason = check(mapping)
+    if reason is not None:
+        return Outcome(0.0, f"{shown} is present but {reason}", shown, substance=True)
+    return Outcome(1.0, f"{shown} present with the required content", shown)
 
 
 def _check_kaidf_scaffold(layout: Layout) -> Outcome:
@@ -559,26 +601,44 @@ def _check_front_matter(layout: Layout) -> Outcome:
     )
 
 
-def _artifact_check(relative: str) -> CheckFn:
-    """Present and non-empty, and not the generator placeholder."""
+def _artifact_check(relative: str, check_id: str | None = None) -> CheckFn:
+    """Present and non-empty, not the generator placeholder, and (when `check_id` names a
+    substance check) with the content that check requires."""
 
     def check(layout: Layout) -> Outcome:
         path = layout.locate(relative)
         shown = layout.describe(path)
         if not _non_empty_file(path):
             return Outcome(0.0, f"{shown} missing or empty", shown)
-        if _is_placeholder(_load_mapping(path)):
+        mapping = _load_mapping(path)
+        if _is_placeholder(mapping):
             return _placeholder_outcome(shown)
-        return Outcome(1.0, f"{shown} present", shown)
+        if check_id is None:
+            return Outcome(1.0, f"{shown} present", shown)
+        return _substantive(shown, mapping, SUBSTANCE[check_id])
 
     return check
 
 
+# A workflow step that runs the tests or the linters of the project.
+_TEST_OR_LINT_STEP = re.compile(
+    r"\b(pytest|unittest|ruff|markdownlint|flake8|mypy|npm (?:run )?test|make test)\b"
+)
+
+
 def _check_ci_workflows(layout: Layout) -> Outcome:
     workflows = _workflow_files(layout.root)
-    if workflows:
-        return Outcome(1.0, f"{len(workflows)} workflow file(s) in .github/workflows/")
-    return Outcome(0.0, "no workflow files in .github/workflows/")
+    if not workflows:
+        return Outcome(0.0, "no workflow files in .github/workflows/")
+    if any(_TEST_OR_LINT_STEP.search(_read_text(path) or "") for path in workflows):
+        return Outcome(
+            1.0, f"{len(workflows)} workflow file(s) in .github/workflows/ run tests or lint"
+        )
+    return Outcome(
+        0.0,
+        f"{len(workflows)} workflow file(s) in .github/workflows/ run neither tests nor lint",
+        substance=True,
+    )
 
 
 def _check_blocking_gates(layout: Layout) -> Outcome:
@@ -695,15 +755,30 @@ DIMENSION_SPECS: tuple[tuple[str, str, tuple[tuple[str, str, int, CheckFn], ...]
         "regulatory-compliance",
         "Regulatory Compliance",
         (
-            ("risk-assessment", "Risk assessment artifact", 5, _artifact_check(RISK_ASSESSMENT)),
+            (
+                "risk-assessment",
+                "Risk assessment artifact",
+                5,
+                _artifact_check(RISK_ASSESSMENT, "risk-assessment"),
+            ),
             (
                 "explicability-schema",
                 "Explicability schema artifact",
                 5,
-                _artifact_check(EXPLICABILITY_SCHEMA),
+                _artifact_check(EXPLICABILITY_SCHEMA, "explicability-schema"),
             ),
-            ("hitl-config", "Human-in-the-loop configuration", 5, _artifact_check(HITL_CONFIG)),
-            ("dataset-audit", "Dataset audit manifest", 5, _artifact_check(DATASET_AUDIT)),
+            (
+                "hitl-config",
+                "Human-in-the-loop configuration",
+                5,
+                _artifact_check(HITL_CONFIG, "hitl-config"),
+            ),
+            (
+                "dataset-audit",
+                "Dataset audit manifest",
+                5,
+                _artifact_check(DATASET_AUDIT, "dataset-audit"),
+            ),
         ),
     ),
     (
@@ -753,6 +828,22 @@ REMEDIATION_TEMPLATES: dict[str, str] = {
 }
 
 # For an artifact that exists but is still the generator placeholder (``placeholder: true``).
+# For an artifact that exists and is not a placeholder, but whose content does not meet the check.
+SUBSTANCE_REMEDIATION_TEMPLATES: dict[str, str] = {
+    "pii-masking-rules": "Complete {path}: list each personal-data field with its masking rule "
+    "(a rules list whose entries name a field and a mask).",
+    "hitl-config": "Complete {path}: list each decision that needs human review, with the reviewer "
+    "role (a review_required list).",
+    "risk-assessment": "Complete {path}: list each risk with an id, a level and its mitigation "
+    "(a risks list).",
+    "explicability-schema": "Complete {path}: list each decision type with its name and how it is "
+    "explained (a decision_types list).",
+    "dataset-audit": "Complete {path}: list each dataset with its id and audit status (a datasets "
+    "list).",
+    "ci-workflows": "Add a step that runs the tests or the linter, for example pytest or ruff, to "
+    "a workflow under .github/workflows/.",
+}
+
 PLACEHOLDER_REMEDIATION_TEMPLATES: dict[str, str] = {
     "pii-masking-rules": "Fill in {path} with the masking rules for personal data, then remove "
     "placeholder: true.",
@@ -794,7 +885,12 @@ SCAFFOLD_PATHS: dict[str, str] = {
 
 
 def remediation(
-    check_id: str, path: str | None = None, *, placeholder: bool = False, standalone: bool = False
+    check_id: str,
+    path: str | None = None,
+    *,
+    placeholder: bool = False,
+    standalone: bool = False,
+    substance: bool = False,
 ) -> str:
     """The action that recovers a check's points, naming the location that was checked.
 
@@ -805,6 +901,8 @@ def remediation(
     """
     if placeholder:
         template = PLACEHOLDER_REMEDIATION_TEMPLATES[check_id]
+    elif substance:
+        template = SUBSTANCE_REMEDIATION_TEMPLATES[check_id]
     elif standalone and check_id in STANDALONE_REMEDIATION_TEMPLATES:
         template = STANDALONE_REMEDIATION_TEMPLATES[check_id]
     else:
@@ -853,6 +951,7 @@ def _run_check(
             outcome.path,
             placeholder=outcome.placeholder,
             standalone=not layout.is_project,
+            substance=outcome.substance,
         ),
         severity=SEVERITIES[check_id],
     )

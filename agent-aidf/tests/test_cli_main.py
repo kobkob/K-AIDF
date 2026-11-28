@@ -97,16 +97,31 @@ def _fully_compliant_repo(root: Path) -> Path:
     _write(root / ".kaidf/README.md", FRONT_MATTER)
     _write(root / ".kaidf/docs/00-overview/kaidf.md", FRONT_MATTER)
     _write(root / ".kaidf/mentor-workflow.json", '{"phase": "01"}')
-    _write(root / ".kaidf/policy/pii-masking-rules.yaml", "rules:\n  - email\n")
-    _write(root / ".kaidf/policy/hitl-config.yaml", "reviewer: human\n")
+    _write(
+        root / ".kaidf/policy/pii-masking-rules.yaml", "rules:\n  - field: email\n    mask: hash\n"
+    )
+    _write(
+        root / ".kaidf/policy/hitl-config.yaml",
+        "review_required:\n  - decision: publish\n    reviewer_role: dpo\n",
+    )
     _write(
         root / ".kaidf/policy/budget.yaml",
         "max_tokens: 4096\nrequest_timeout_seconds: 30\nlocal_fallback: true\n",
     )
     _write(root / "specs/kaidf.yaml", "version: '1.0'\n")
-    _write(root / "docs/20-ethical-model/risk-assessment.json", '{"risk": "low"}')
-    _write(root / "docs/20-ethical-model/explicability-schema.json", '{"fields": []}')
-    _write(root / "data/manifests/dataset-audit.yaml", "dataset: demo\n")
+    _write(
+        root / "docs/20-ethical-model/risk-assessment.json",
+        '{"risk_class": "minimal", "risks": '
+        '[{"id": "R1", "level": "low", "mitigation": "human review"}]}',
+    )
+    _write(
+        root / "docs/20-ethical-model/explicability-schema.json",
+        '{"decision_types": [{"name": "publish", "explanation": "a person reviews each item"}]}',
+    )
+    _write(
+        root / "data/manifests/dataset-audit.yaml",
+        "datasets:\n  - id: demo\n    audit_status: passed\n",
+    )
     _write(root / ".github/workflows/ci.yml", "steps:\n  - run: pytest\n")
     _write(
         root / "data/manifests/skills.yaml",
