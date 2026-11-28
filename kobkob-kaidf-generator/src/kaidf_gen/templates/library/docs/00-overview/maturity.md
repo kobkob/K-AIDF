@@ -4,25 +4,27 @@ This document defines the canonical maturity reference for KAIDF adoption.
 
 ## KAIDF Maturity Levels
 
+The five names below are the only canonical spellings. They are the same names used by the `maturity_level` field of the specs and metadata, by the audit, by the MCP ranking, and by the level documents under `10-maturity-model/levels/`.
+
 ### Level 1 — Experimental
 
-Use is informal, unstructured, and lacks governance.
+Early exploration of AI-assisted work with limited repeatability and high supervision needs.
 
-### Level 2 — Conscious
+### Level 2 — Assisted
 
-The institution recognizes AI use and begins defining guidance.
+Teams use AI assistance in bounded workflows with explicit human review and basic governance.
 
-### Level 3 — Structured
+### Level 3 — Operational
 
-Policies, supervision, and human validation are formalized.
+AI-assisted processes are documented, repeatable, and measured against clear operating rules.
 
-### Level 4 — Integrated
+### Level 4 — Managed
 
-AI is integrated into processes with governance, risk evaluation, and audit.
+Governance, monitoring, and review loops are established across multiple teams and workflows.
 
 ### Level 5 — Transformative
 
-Responsible AI becomes part of institutional culture and continuous improvement.
+AI capabilities are integrated into strategy, operations, and continuous improvement with strong accountability.
 
 ## Evaluation Dimensions
 

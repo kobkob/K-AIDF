@@ -147,23 +147,23 @@ Policies, practices, and guidelines must be continuously evaluated, reviewed, an
 
 ## Level 1 — Experimental
 
-Informal, unstructured use; no governance.
+Early exploration of AI-assisted work with limited repeatability and high supervision needs.
 
-## Level 2 — Aware
+## Level 2 — Assisted
 
-Institutional recognition of AI use and initial guidelines.
+Teams use AI assistance in bounded workflows with explicit human review and basic governance.
 
-## Level 3 — Structured
+## Level 3 — Operational
 
-Formal policies, defined oversight, and established human validation.
+AI-assisted processes are documented, repeatable, and measured against clear operating rules.
 
-## Level 4 — Integrated
+## Level 4 — Managed
 
-AI embedded in processes with governance, risk assessment, and auditing.
+Governance, monitoring, and review loops are established across multiple teams and workflows.
 
 ## Level 5 — Transformative
 
-Responsible AI as an institutional culture, with continuous improvement and external contribution.
+AI capabilities are integrated into strategy, operations, and continuous improvement with strong accountability.
 
 # Assessment Dimensions
 
