@@ -14,8 +14,13 @@ The goal is to make repository shape and document semantics explicit instead of 
 
 ## Contract Version
 
-- `contract_version: 1`
-- status: draft, but intended to be stable enough for early integration work
+- `contract_version: 2`
+- status: adopted; version 2 is the current contract. Version 1 is kept below for the record.
+
+### Version History
+
+- Version 2 (amendment dated 2026-11-28): `data/` is a required root directory, `policy/` is an optional root directory, and the KAIDF-AMM audit matrix pack and its data manifests are declared in the machine-readable example. The version 2 behaviour was already implemented by the default spec and the audit; this amendment records it in the contract. The example (`specs/contract.example.yaml`) is tested against the default spec, so the two cannot drift apart silently.
+- Version 1 (draft): repository layout, document classes, path rules, canonical doctrine package, and MCP indexing rules.
 
 ## Scope
 
@@ -72,6 +77,9 @@ At minimum, generated repositories should support:
 - `docs/03_design_simulation/`
 - `docs/04_execution_instrumentation/`
 - `docs/05_verification_transfer/`
+- `data/` (version 2): holds the machine-readable data manifests of the repository, such as `data/manifests/skills.yaml` and `data/manifests/dataset-audit.yaml`. The audit reads it, so a generated repository without it cannot be fully scored.
+
+The optional root directory `policy/` holds the policy files the audit reads (see Governance Artifacts). A repository that does not use the default scaffold may omit it.
 
 These five `docs/0N_name/` directories are the K-AIDF Basic delivery phases (see `agent-aidf`'s `contracts.py::_BASIC_PHASES`, the canonical source for their names, deliverables, and exit criteria). Additional numbered `docs/NN-*` directories (overview, additive packs) are allowed and expected as the methodology expands.
 
