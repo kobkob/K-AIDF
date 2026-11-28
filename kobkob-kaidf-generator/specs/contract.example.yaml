@@ -1,4 +1,4 @@
-contract_version: 1
+contract_version: 2
 
 repository:
   required_root_files:
@@ -15,6 +15,31 @@ repository:
     - docs/03_design_simulation
     - docs/04_execution_instrumentation
     - docs/05_verification_transfer
+    - data/manifests
+  optional_directories:
+    - policy
+
+# Governance artifacts the audit reads. Scaffold placeholders carry a top-level `placeholder: true`
+# until a project replaces them. The KAIDF-AMM pack is declared with its audit matrix.
+governance_artifacts:
+  policy:
+    - policy/pii-masking-rules.yaml
+    - policy/hitl-config.yaml
+    - policy/budget.yaml
+  data_manifests:
+    - data/manifests/skills.yaml
+    - data/manifests/dataset-audit.yaml
+  ethical_model:
+    - docs/20-ethical-model/risk-assessment.json
+    - docs/20-ethical-model/explicability-schema.json
+
+audit_packs:
+  kaidf-amm:
+    root: docs/30-kaidf-amm
+    audit_matrix:
+      version: "1.0"
+      total_points: 100
+    declared_in: audit_matrix block of the spec
 
 generator_spec_extension:
   metadata_defaults:
