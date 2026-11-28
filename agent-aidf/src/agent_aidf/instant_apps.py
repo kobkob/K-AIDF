@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from .repo import resolve_repo_root
@@ -45,6 +45,7 @@ class InstantAppRuntime:
     port: int | None
     command: list[str]
     log_path: Path
+    identity: str | None = None
 
 
 def apps_root(repo_root: str | Path | None) -> Path:
@@ -189,13 +190,16 @@ def load_instant_app_runtime(repo_root: str | Path | None, app_id: str) -> Insta
     command = data.get("command", [])
     if not isinstance(log_path_raw, str) or not isinstance(command, list):
         return None
-    return InstantAppRuntime(
-        app_id=str(data.get("app_id", app_id)),
-        status=str(data.get("status", "unknown")),
-        pid=int(data["pid"]) if isinstance(data.get("pid"), int) else None,
-        port=int(data["port"]) if isinstance(data.get("port"), int) else None,
-        command=[str(item) for item in command],
-        log_path=Path(log_path_raw),
+    return _verified(
+        InstantAppRuntime(
+            app_id=str(data.get("app_id", app_id)),
+            status=str(data.get("status", "unknown")),
+            pid=int(data["pid"]) if isinstance(data.get("pid"), int) else None,
+            port=int(data["port"]) if isinstance(data.get("port"), int) else None,
+            command=[str(item) for item in command],
+            log_path=Path(log_path_raw),
+            identity=data["identity"] if isinstance(data.get("identity"), str) else None,
+        )
     )
 
 
@@ -213,36 +217,48 @@ def run_instant_app(
             f"Background runtime is currently supported only for web instant apps: {app_id}"
         )
     existing = load_instant_app_runtime(repo_root, app_id)
-    if existing and existing.pid and _process_is_running(existing.pid):
+    if existing is not None and existing.status == "running":
         return existing
 
     selected_port = port or _find_free_port()
     command = [sys.executable, str(app.entrypoint)]
     log_path = app.root / RUNTIME_LOG_FILENAME
-    log_handle = log_path.open("ab")
+    state_path = app.root / RUNTIME_STATE_FILENAME
     env = os.environ.copy()
     env["INSTANT_APP_PORT"] = str(selected_port)
     env["PYTHONUNBUFFERED"] = "1"
-    process = subprocess.Popen(
-        command,
-        cwd=app.root,
-        stdout=log_handle,
-        stderr=subprocess.STDOUT,
-        stdin=subprocess.DEVNULL,
-        env=env,
-        start_new_session=True,
-    )
-    log_handle.close()
-    _wait_for_port("127.0.0.1", selected_port, timeout_s=2.0)
-    runtime = InstantAppRuntime(
+    with log_path.open("ab") as log_handle:
+        process = subprocess.Popen(
+            command,
+            cwd=app.root,
+            stdout=log_handle,
+            stderr=subprocess.STDOUT,
+            stdin=subprocess.DEVNULL,
+            env=env,
+            start_new_session=True,
+        )
+    identity = _process_identity(process.pid)
+    starting = InstantAppRuntime(
         app_id=app.app_id,
-        status="running",
+        status="starting",
         pid=process.pid,
         port=selected_port,
         command=command,
         log_path=log_path,
+        identity=identity,
     )
-    _write_runtime_state(app.root / RUNTIME_STATE_FILENAME, runtime)
+    # Recorded at once: a start that fails below still leaves its process known, so it is stopped.
+    _write_runtime_state(state_path, starting)
+    try:
+        _wait_for_port("127.0.0.1", selected_port, timeout_s=2.0, process=process)
+    except RuntimeError:
+        _terminate_group(process.pid, identity)
+        _write_runtime_state(
+            state_path, replace(starting, status="failed", pid=None, identity=None)
+        )
+        raise
+    runtime = replace(starting, status="running")
+    _write_runtime_state(state_path, runtime)
     return runtime
 
 
@@ -262,15 +278,8 @@ def stop_instant_app(repo_root: str | Path | None, app_id: str) -> InstantAppRun
         )
         _write_runtime_state(app.root / RUNTIME_STATE_FILENAME, stopped)
         return stopped
-    if runtime.pid and _process_is_running(runtime.pid):
-        os.kill(runtime.pid, signal.SIGTERM)
-        deadline = time.time() + 2.0
-        while time.time() < deadline:
-            if not _process_is_running(runtime.pid):
-                break
-            time.sleep(0.05)
-        if _process_is_running(runtime.pid):
-            os.kill(runtime.pid, signal.SIGKILL)
+    if runtime.pid is not None:
+        _terminate_group(runtime.pid, runtime.identity)
     stopped = InstantAppRuntime(
         app_id=runtime.app_id,
         status="stopped",
@@ -446,27 +455,99 @@ def _write_runtime_state(path: Path, runtime: InstantAppRuntime) -> None:
         "port": runtime.port,
         "command": runtime.command,
         "log_path": str(runtime.log_path),
+        "identity": runtime.identity,
     }
     _write(path, json.dumps(payload, indent=2, sort_keys=True) + "\n")
 
 
-def _process_is_running(pid: int) -> bool:
+def _process_identity(pid: int) -> str | None:
+    """A value that is the same for one live process and changes when its PID is reused.
+
+    The start time from /proc/<pid>/stat. A zombie, a missing process, or a system without /proc
+    gives None, so a runtime whose identity is None never counts as running.
+    """
     try:
-        os.kill(pid, 0)
+        stat = Path(f"/proc/{pid}/stat").read_text(encoding="ascii")
     except OSError:
+        return None
+    fields = stat.rsplit(")", 1)[1].split()
+    if not fields or fields[0] == "Z":
+        return None
+    # Fields after the command name start at field 3 (state); start time is field 22.
+    return f"{pid}:{fields[19]}"
+
+
+def _port_open(port: int | None) -> bool:
+    if port is None:
         return False
-    return True
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.settimeout(0.2)
+        return sock.connect_ex(("127.0.0.1", port)) == 0
 
 
-def _wait_for_port(host: str, port: int, *, timeout_s: float) -> None:
+def _verified(runtime: InstantAppRuntime) -> InstantAppRuntime:
+    """The runtime as it is now. A 'running' or 'starting' record stays so only while its recorded
+    process is the same one and, for 'running', its port accepts connections. Otherwise it is
+    'dead'; the pid and identity are kept so that a stop can still end the process."""
+    if runtime.status not in ("running", "starting"):
+        return runtime
+    same_process = (
+        runtime.pid is not None
+        and runtime.identity is not None
+        and _process_identity(runtime.pid) == runtime.identity
+    )
+    if same_process and (runtime.status == "starting" or _port_open(runtime.port)):
+        return runtime
+    return replace(runtime, status="dead")
+
+
+def _wait_for_port(
+    host: str, port: int, *, timeout_s: float, process: subprocess.Popen | None = None
+) -> None:
     deadline = time.time() + timeout_s
     while time.time() < deadline:
+        if process is not None and process.poll() is not None:
+            raise RuntimeError(
+                f"Instant app exited with code {process.returncode} before it listened on "
+                f"{host}:{port}"
+            )
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
             sock.settimeout(0.2)
             if sock.connect_ex((host, port)) == 0:
                 return
         time.sleep(0.05)
     raise RuntimeError(f"Instant app did not start listening on {host}:{port}")
+
+
+def _terminate_group(pid: int, identity: str | None) -> None:
+    """End the process group a runtime started: TERM, then KILL after two seconds.
+
+    The group is signalled only while its recorded leader is still the same process, so a reused
+    PID is never signalled. The app is started as a session leader, so its group id is its PID.
+    """
+    if identity is None or _process_identity(pid) != identity:
+        return
+    _signal_group(pid, signal.SIGTERM)
+    deadline = time.time() + 2.0
+    while time.time() < deadline and _process_identity(pid) == identity:
+        time.sleep(0.05)
+    if _group_exists(pid):
+        _signal_group(pid, signal.SIGKILL)
+
+
+def _signal_group(pid: int, sig: int) -> None:
+    try:
+        os.killpg(pid, sig)
+    except ProcessLookupError:
+        pass
+
+
+def _group_exists(pid: int) -> bool:
+    try:
+        os.killpg(pid, 0)
+    except ProcessLookupError:
+        return False
+    return True
 
 
 def _find_free_port() -> int:

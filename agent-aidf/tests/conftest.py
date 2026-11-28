@@ -52,7 +52,7 @@ def _is_running(pid: int) -> bool:
 
 def stop_leftover_app_servers(root: Path) -> list[int]:
     """Kill every instant-app server whose runtime state file sits under root. Returns the pids."""
-    from agent_aidf.instant_apps import RUNTIME_STATE_FILENAME
+    from agent_aidf.instant_apps import RUNTIME_STATE_FILENAME, _process_identity
 
     killed: list[int] = []
     for state_file in root.rglob(RUNTIME_STATE_FILENAME):
@@ -62,6 +62,10 @@ def stop_leftover_app_servers(root: Path) -> list[int]:
             continue
         pid = data.get("pid") if isinstance(data, dict) else None
         if not isinstance(pid, int) or pid <= 0 or not _is_running(pid):
+            continue
+        # Only the process the runtime recorded: a reused PID has a different start time.
+        recorded = data.get("identity") if isinstance(data, dict) else None
+        if recorded is None or _process_identity(pid) != recorded:
             continue
         # Instant apps start in their own session, so the pid is also the process group id.
         try:
