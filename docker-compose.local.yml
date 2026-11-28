@@ -29,7 +29,6 @@ services:
       # Host 8080 -> container 7777, the port the image listens on (EXPOSE 7777).
       - "8080:7777"
     environment:
-      - KAIDF_LOCAL_INFERENCE=true
       - OLLAMA_HOST=http://aidf-ollama:11434
       - AIDF_REPO_ROOT=/data/kaidf-repo
       # Empty defaults on purpose: compose also checks inactive profiles, and `make workspace-up`
