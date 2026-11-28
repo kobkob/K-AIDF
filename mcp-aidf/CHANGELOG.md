@@ -9,6 +9,7 @@ The format is based on Keep a Changelog and the project follows SemVer while in 
 ### Changed
 
 - `IMPLEMENTATION.md` describes the static bearer-token model and the removal of the OAuth stubs, instead of an OAuth 2.1 flow that is not implemented (#107)
+- Scorecards come from the agent's audit, which now requires real content for the PII rules, the regulatory artifacts and a CI test or lint step. A repository that only has the files scores less than before (#135)
 
 ## [0.6.4] - 2026-11-23
 

@@ -25,6 +25,13 @@ The format is based on Keep a Changelog and the project follows SemVer while in 
 - The mentor prompt carries the phase's canonical template, its required sections, the Front Matter v2 skeleton, the audit criteria and a golden example when the project ships one, within a character budget (#164)
 - A drafted file is checked before it is offered: front matter, visibility, credentials, template sections, echo of the template, JSON and YAML. A failing draft goes back to the model for up to two repairs and is not offered if it still fails. The phase acceptance gate uses the same checks (#165)
 
+### Fixed
+
+- The mentor creates an app only from the operator's `/app` directive (`/app`, `/app web` or `/app shell`). Words in an answer no longer create apps, and the mentor never starts a server; `kob app-run` starts a web app (#129)
+- Instant apps: a running app is verified (its recorded process and an open port) before it is reported as running. A failed start is recorded and its process group ended; stop signals only the recorded process group, never a reused PID (#130)
+- `kob` reads the workspace `.env`, with variables already set in the environment taking precedence. The unused `KAIDF_LOCAL_INFERENCE` variable is gone (#133)
+- The audit: the PII rules and the regulatory artifacts must hold their required content, not only exist, and a CI workflow must run tests or lint. Presence alone no longer earns those points (#135)
+
 ## [0.6.4] - 2026-11-23
 
 ### Added
