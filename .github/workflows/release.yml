@@ -75,6 +75,18 @@ jobs:
             mcp-aidf/CHANGELOG.md mcp-aidf/LICENSE "${stage}/mcp-aidf-${version}/"
           tar -czf "dist/mcp-aidf-${version}.tar.gz" -C "${stage}" "mcp-aidf-${version}"
 
+      # The Debian package of the agent and generator, built from this tree by the same
+      # `make deb` that developers use. dpkg-deb is preinstalled on the runner. The file is
+      # kaidf_<version>_all.deb and is attached to the release with the other assets.
+      - name: Build the Debian package
+        run: |
+          make deb PACKAGE_DIST="${GITHUB_WORKSPACE}/dist"
+          dpkg-deb --info dist/kaidf_*_all.deb
+
+      # Planned for v0.7.0, with the apt repository at apt.kobkob.org: sign the package with a
+      # detached GPG signature (gpg --detach-sign --armor) and publish it to that repository. Both
+      # steps need a signing key and a publishing account that this workflow does not have yet.
+
       - name: List assets
         run: ls -l dist
 
