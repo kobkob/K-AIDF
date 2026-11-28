@@ -31,6 +31,14 @@ The format is based on Keep a Changelog and the workspace follows SemVer while i
 - `kobkob-kaidf-generator`: the five KAIDF-AMM maturity levels have one spelling everywhere: Experimental, Assisted, Operational, Managed and Transformative. The maturity document and the root manifesto are corrected, with a regression test (#131)
 - Workspace docs: `mcp-aidf/IMPLEMENTATION.md` describes the static bearer-token model, and `CONTEXT.md` describes the monorepo instead of nested repositories (#107)
 
+### Fixed
+
+- `agent-aidf` mentor: an app is created only by the operator's `/app` directive (`/app`, `/app web` or `/app shell`). Words in an answer no longer create apps, and the mentor never starts a server; `kob app-run` starts a web app (#129)
+- `agent-aidf` instant apps: a running app is verified (its recorded process and an open port) before it is reported as running. A failed start is recorded and its process group ended; stop signals only the recorded process group, never a reused PID (#130)
+- `make workspace-up` confirms that the pulled model is in the Ollama data volume and no longer writes the unused `KAIDF_LOCAL_INFERENCE` variable. `kob` reads the workspace `.env`, with variables already set in the environment taking precedence (#133)
+- `agent-aidf` audit: the PII rules and the regulatory artifacts must hold their required content, not only exist, and a CI workflow must run tests or lint. Presence alone no longer earns those points (#135)
+- Release: the release workflow builds the Debian package with `make deb` and attaches `kaidf_<version>_all.deb` to the GitHub Release (Refs #158)
+
 ## [0.6.4] - 2026-11-23
 
 ### Added
