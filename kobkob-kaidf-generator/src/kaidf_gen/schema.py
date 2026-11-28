@@ -31,8 +31,46 @@ def validate_spec(spec: dict[str, Any]) -> None:
         raise SpecValidationError(f"Spec validation error at {path}: {e.message}") from e
     _check_duplicate_paths(spec)
     _check_front_matter_targets(spec)
+    _check_spec_version(spec["version"])
+    _check_one_content_source(spec)
     if "audit_matrix" in spec:
         _check_audit_matrix(spec["audit_matrix"])
+
+
+# The spec versions this generator understands. A spec naming any other version is refused, so a
+# newer format is never read with the rules of an older one.
+SUPPORTED_SPEC_VERSIONS = ("1.0",)
+
+
+def _check_spec_version(version: str) -> None:
+    if version not in SUPPORTED_SPEC_VERSIONS:
+        supported = ", ".join(SUPPORTED_SPEC_VERSIONS)
+        raise SpecValidationError(
+            f"Unsupported spec version {version!r}; this generator reads: {supported}"
+        )
+
+
+def _check_one_content_source(spec: dict[str, Any]) -> None:
+    """A file takes its body from `content:` or from `inline:`, never from both.
+
+    The schema does not define a precedence between them, so a file that declares both is refused
+    rather than letting one silently win.
+    """
+    for file_spec, where in _declared_files(spec):
+        if "content" in file_spec and "inline" in file_spec:
+            raise SpecValidationError(
+                f"{file_spec['path']} declares both content and inline (in {where}); "
+                "keep one of them"
+            )
+
+
+def _declared_files(spec: dict[str, Any]) -> list[tuple[dict[str, Any], str]]:
+    declared = [(f, "repo.files") for f in spec["repo"].get("files", [])]
+    for index, section in enumerate(spec.get("sections", [])):
+        declared.extend(
+            (f, f"sections[{index}] ({section['path']})") for f in section.get("files", [])
+        )
+    return declared
 
 
 def _check_audit_matrix(matrix: dict[str, Any]) -> None:

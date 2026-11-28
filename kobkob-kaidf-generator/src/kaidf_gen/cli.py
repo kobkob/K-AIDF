@@ -21,7 +21,7 @@ def cmd_generate(args: argparse.Namespace) -> int:
     spec = load_yaml(args.spec)
     out = Path(args.out).expanduser()
     target = generate(spec, out, GenerateOptions(force=args.force))
-    print(f"✅ Generated: {target}")
+    print(f"✅ Generated: {target} (spec version {spec['version']})")
     return 0
 
 
