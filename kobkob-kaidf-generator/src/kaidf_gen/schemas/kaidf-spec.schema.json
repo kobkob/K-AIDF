@@ -165,7 +165,7 @@
             "array",
             "null"
           ],
-          "description": "Inline file content (will be stringified)."
+          "description": "Inline file content (will be stringified). Use either inline or content for a file, never both."
         },
         "front_matter": {
           "$ref": "#/definitions/frontMatterSpec"
