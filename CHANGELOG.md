@@ -6,6 +6,8 @@ The format is based on Keep a Changelog and the workspace follows SemVer while i
 
 ## [Unreleased]
 
+## [0.6.5] - 2026-12-04
+
 ### Added
 
 - `agent-aidf`: `kob scan` bootstraps a project from its files: it detects languages, manifests, CI and apps, drafts the system map and blueprint, builds a RAG corpus and a synthetic QLoRA dataset with source hashes, and points `model-setup.json` at them. A credential in any file stops the scan; `--dry-run`, `--json` and `--yes` control the output (#157)

@@ -6,6 +6,8 @@ The format is based on Keep a Changelog and the project follows SemVer while in 
 
 ## [Unreleased]
 
+## [0.6.5] - 2026-12-04
+
 ### Added
 
 - The default doctrine under `docs/00-overview/` is complete: `kaidf`, `principles`, `decision-rights` and `glossary` are written, with no pending markers. A test checks that every canonical file exists, has content and carries no pending marker (#12)
