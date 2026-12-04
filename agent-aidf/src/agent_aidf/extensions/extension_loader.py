@@ -67,6 +67,7 @@ BUILTIN_COMMANDS: frozenset[str] = frozenset(
         "scan",
         "menu",
         "review",
+        "preflight",
         # Workspace commands (workspace_commands.WORKSPACE_COMMANDS), promoted from `kob shell`.
         "packs",
         "docs",

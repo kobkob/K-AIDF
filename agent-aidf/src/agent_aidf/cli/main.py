@@ -7,6 +7,7 @@ import json
 import os
 import random
 import socket
+import subprocess
 import sys
 import time
 from functools import partial
@@ -50,6 +51,7 @@ from ..mentor import (
 )
 from ..model_setup import status_summary as model_setup_status
 from ..ports import parse_tcp_port, tcp_port_argument
+from ..preflight import fix_command, gate, is_interactive, run_preflight
 from ..project import (
     KAIDF_DIRNAME,
     MentorNotInitializedError,
@@ -742,6 +744,23 @@ def _build_cli_parser() -> argparse.ArgumentParser:
         help=_("Print the provider, the active model and the model list as JSON."),
     )
 
+    preflight_parser = command_parser(
+        subparsers,
+        "preflight",
+        help=_("Check the runtime, the model, the workspace and the profile before a run."),
+    )
+    preflight_parser.add_argument(
+        "--json", action="store_true", help=_("Print the checks as JSON.")
+    )
+    preflight_parser.add_argument(
+        "--fix",
+        action="store_true",
+        help=_("Offer the repair of the first missing item (ollama pull), after confirmation."),
+    )
+    preflight_parser.add_argument(
+        "--yes", action="store_true", help=_("With --fix: run the repair without asking.")
+    )
+
     command_parser(
         subparsers,
         "menu",
@@ -1162,6 +1181,41 @@ def _run_menu(project_root: Path, repo_override: str | None) -> int:
     return run_menu(actions, interactive=interactive)
 
 
+def _run_preflight_command(
+    project_root: Path, *, as_json: bool, fix: bool, assume_yes: bool
+) -> int:
+    """`kob preflight`: check the model environment. Exit 0 only when nothing is missing."""
+    try:
+        scaffold = resolve_mentor_repo_root(project_root)
+    except MentorNotInitializedError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    report = run_preflight(scaffold, label="kob preflight")
+    if fix and not report.ready:
+        argv = fix_command(report)
+        if argv is None:
+            print("No repair can run here; follow the actions above.", file=sys.stderr)
+        elif assume_yes or (is_interactive() and _confirm(f"Run {' '.join(argv)}? [y/N] ")):
+            print(f"Running {' '.join(argv)}", file=sys.stderr)
+            subprocess.run(list(argv), check=False)
+            report = run_preflight(scaffold, label="kob preflight")
+        else:
+            print("Repair skipped.", file=sys.stderr)
+    if as_json:
+        print(json.dumps(report.to_dict(), ensure_ascii=False, indent=2))
+    else:
+        print(report.render())
+    return 0 if report.ready else 1
+
+
+def _confirm(prompt: str) -> bool:
+    try:
+        return input(prompt).strip().lower() in {"y", "yes"}
+    except (EOFError, KeyboardInterrupt):
+        print()
+        return False
+
+
 def _run_review_command(
     project_root: Path, path: str, instruction: str, *, assume_yes: bool
 ) -> int:
@@ -1182,6 +1236,8 @@ def _run_review_command(
             file=sys.stderr,
         )
         return 2
+    if not gate(scaffold, label="kob review"):
+        return 1
 
     controller = build_controller()
 
@@ -1288,6 +1344,11 @@ def _run_cli(argv: list[str]) -> int:
     if args.command == "models":
         return _run_models(as_json=args.json)
 
+    if args.command == "preflight":
+        return _run_preflight_command(
+            project_root, as_json=args.json, fix=args.fix, assume_yes=args.yes
+        )
+
     if args.command == "menu":
         return _run_menu(project_root, args.repo)
 
@@ -1325,6 +1386,8 @@ def _run_cli(argv: list[str]) -> int:
             else:
                 print(mentor_transcript_text(mentor_repo_root))
             return 0
+        if not gate(mentor_repo_root, label="kob mentor"):
+            return 1
         turn = continue_mentor_workflow(mentor_repo_root, answer=args.answer)
         _print_mentor_turn(project_root, turn)
         return 0

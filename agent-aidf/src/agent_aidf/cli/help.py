@@ -296,6 +296,21 @@ COMMAND_DOCS: dict[str, CommandDoc] = {
             Example("kob models --json", "Print the list as JSON for a script."),
         ),
     ),
+    "preflight": CommandDoc(
+        description=(
+            "Check what a model run needs before it starts: the scaffold is writable, the local "
+            "runtime answers, the model is downloaded, and the model-setup profile (RAG, semantic "
+            "index, QLoRA) can run. Each missing item says how to fix it. `kob mentor` and "
+            "`kob review` run these checks first. In a terminal they ask before going on past a "
+            "missing item; in a script they print the problems and continue. Only --fix downloads "
+            "a model, and only after you confirm."
+        ),
+        examples=(
+            Example("kob preflight", "Print the checks and whether the environment is ready."),
+            Example("kob preflight --json", "Print the checks as JSON for a script."),
+            Example("kob preflight --fix", "Offer to run `ollama pull` for a missing model."),
+        ),
+    ),
     "packs": CommandDoc(
         description="List the doctrine packs discovered in the repository.",
         examples=(Example("kob packs", "List the packs."),),
