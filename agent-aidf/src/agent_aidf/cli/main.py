@@ -1222,7 +1222,8 @@ def _run_review_command(
     """`kob review`: propose a revision, show the diff, and write only after confirmation."""
     from ..controller import build_controller
     from ..model_setup import retrieved_context
-    from ..review import ReviewError, propose_revision, run_review
+    from ..review import AppSourceRefused, ReviewError, propose_revision, run_review
+    from ..tools import record_action_event
 
     try:
         scaffold = resolve_mentor_repo_root(project_root)
@@ -1266,6 +1267,18 @@ def _run_review_command(
             confirm=confirm,
             model=active_model_label(),
         )
+    except AppSourceRefused as exc:
+        record_action_event(
+            scaffold,
+            {
+                "event": "app_source_refused",
+                "path": path,
+                "model": active_model_label(),
+                "problems": exc.problems,
+            },
+        )
+        print(f"kob review: {exc}", file=sys.stderr)
+        return 1
     except ReviewError as exc:
         print(f"kob review: {exc}", file=sys.stderr)
         return 1
