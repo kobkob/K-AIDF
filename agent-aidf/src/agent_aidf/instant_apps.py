@@ -12,6 +12,7 @@ import time
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from .app_validation import AppSourceError, check_or_raise, validate_app_file
 from .repo import resolve_repo_root
 from .runtime_state import atomic_write_text, read_state_object
 
@@ -219,6 +220,7 @@ def run_instant_app(
     existing = load_instant_app_runtime(repo_root, app_id)
     if existing is not None and existing.status == "running":
         return existing
+    _check_before_start(repo_root, app)
 
     selected_port = port or _find_free_port()
     command = [sys.executable, str(app.entrypoint)]
@@ -317,6 +319,17 @@ def apply_mentor_update(
         "mentor_reply_summary": _summarize(mentor_reply),
         "doc_links": _doc_links(resolve_repo_root(repo_root)),
     }
+    # Everything the app will run is rendered and checked before the first file is written, so a
+    # template that does not validate leaves the app as it was.
+    if app.kind == "web":
+        rendered = {
+            "index.html": _render_web_index(app, brief),
+            "main.py": _render_web_main(app, brief),
+        }
+    else:
+        rendered = {"main.py": _render_shell_main(app, brief)}
+    for name, content in rendered.items():
+        check_or_raise(name, content, path=f"{app.app_id}/{name}")
     brief_path = app.root / MENTOR_BRIEF_FILENAME
     _write(brief_path, json.dumps(brief, indent=2, sort_keys=True) + "\n")
     _write(
@@ -340,16 +353,35 @@ def apply_mentor_update(
             app.root / MENTOR_ANSWERS_FILENAME,
             json.dumps({"answers": []}, indent=2, sort_keys=True) + "\n",
         )
-        _write(app.root / "index.html", _render_web_index(app, brief))
-        _write(app.root / "main.py", _render_web_main(app, brief))
-    else:
-        _write(app.root / "main.py", _render_shell_main(app, brief))
+    for name, content in rendered.items():
+        _write(app.root / name, content)
     return brief_path
 
 
 def _slugify(value: str) -> str:
     normalized = re.sub(r"[^a-z0-9]+", "-", value.strip().casefold())
     return normalized.strip("-")
+
+
+def _check_before_start(repo_root: str | Path | None, app: InstantApp) -> None:
+    """Refuse to start an app whose files do not validate. Nothing is started and the refusal is
+    recorded in the action log."""
+    problems: list[str] = []
+    for name in sorted({app.entrypoint.name, "index.html"}):
+        candidate = app.root / name
+        if not candidate.is_file():
+            continue
+        text = candidate.read_text(encoding="utf-8", errors="replace")
+        problems.extend(validate_app_file(name, text))
+    if not problems:
+        return
+    from .tools import record_action_event
+
+    record_action_event(
+        resolve_repo_root(repo_root),
+        {"event": "app_start_refused", "app_id": app.app_id, "problems": problems},
+    )
+    raise AppSourceError(f"{app.app_id}", problems)
 
 
 def _scaffold_instant_app(root: Path, *, app_id: str, mode: str, kind: str) -> None:
@@ -444,6 +476,9 @@ def _scaffold_instant_app(root: Path, *, app_id: str, mode: str, kind: str) -> N
 
 
 def _write(path: Path, content: str) -> None:
+    # A checked file of an instant app is validated again here, whichever caller wrote it.
+    if path.parent.parent.name == APPS_DIRNAME:
+        check_or_raise(path.name, content, path=str(path))
     atomic_write_text(path, content)
 
 
