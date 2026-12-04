@@ -6,6 +6,12 @@ The format is based on Keep a Changelog and the project follows SemVer while in 
 
 ## [Unreleased]
 
+### Added
+
+- `kob preflight` checks what a model run needs before it starts: the scaffold is writable, the local runtime answers, the model is downloaded, and the model-setup profile can run. Each missing item says how to fix it, and `--fix` offers `ollama pull` after confirmation. `kob mentor` and `kob review` run the same checks; in a terminal they ask before going on past a missing item, and in a script they print the problems and continue (#163)
+- Semantic retrieval for the RAG layer. With `rag.semantic.enabled` in the model-setup profile, the corpus is embedded by the local Ollama runtime (`/api/embed`, `embedding_model` defaults to `nomic-embed-text`) into `.kaidf/rag/semantic-index.json`, rebuilt incrementally by chunk content. Lexical BM25 and semantic similarity are fused with reciprocal rank fusion. Without an embedding runtime the ranking stays lexical and says so. A remote provider never receives corpus text for embedding (#166)
+- `kob review` adds the project passages retrieved for the instruction to the prompt, quoted as data, not instructions (#166)
+
 ## [0.6.5] - 2026-12-04
 
 ### Added
