@@ -63,7 +63,15 @@
           "items": {"type": "string", "minLength": 1}
         },
         "top_k": {"type": "integer", "minimum": 1, "maximum": 20},
-        "max_context_chars": {"type": "integer", "minimum": 200, "maximum": 40000}
+        "max_context_chars": {"type": "integer", "minimum": 200, "maximum": 40000},
+        "semantic": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {"type": "boolean"},
+            "embedding_model": {"type": "string", "minLength": 1, "maxLength": 120}
+          }
+        }
       }
     },
     "qlora": {
