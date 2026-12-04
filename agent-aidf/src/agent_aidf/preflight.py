@@ -27,6 +27,7 @@ from .provider_models import (
     list_provider_models,
     provider_endpoint,
 )
+from .semantic_rag import Embedder, SemanticUnavailable, local_embedder
 
 OK = "ok"
 WARN = "warn"
@@ -170,8 +171,27 @@ def _model_check(listing: ProviderModels) -> Check:
     )
 
 
+def _probe_embedding(model: str, embedder: Embedder | None) -> Check:
+    """Ask the runtime to embed one short text. A model can be downloaded and still not embed."""
+    try:
+        embed = embedder or local_embedder()
+        embed(model, ["preflight probe"])
+    except SemanticUnavailable as exc:
+        return Check(
+            "semantic retrieval",
+            WARN,
+            f"embedding model {model} does not answer for embeddings: {exc}",
+            "use an embedding model, for example `ollama pull nomic-embed-text`; "
+            "retrieval uses the lexical ranking meanwhile",
+        )
+    return Check("semantic retrieval", OK, f"embedding model {model} answers")
+
+
 def _profile_checks(
-    profile: dict[str, Any], repo_root: Path, listing: ProviderModels | None
+    profile: dict[str, Any],
+    repo_root: Path,
+    listing: ProviderModels | None,
+    embedder: Embedder | None,
 ) -> list[Check]:
     checks: list[Check] = []
     rag = profile.get("rag", {})
@@ -200,7 +220,7 @@ def _profile_checks(
                 )
             )
         elif is_served(model, listing.models):
-            checks.append(Check("semantic retrieval", OK, f"embedding model {model} is served"))
+            checks.append(_probe_embedding(model, embedder))
         else:
             checks.append(
                 Check(
@@ -233,8 +253,10 @@ def run_preflight(
     *,
     label: str = "kob mentor",
     listing_fn: ListingFn = list_provider_models,
+    embedder: Embedder | None = None,
 ) -> PreflightReport:
-    """Every check for the scaffold at `repo_root`. Makes one provider call at most."""
+    """Every check for the scaffold at `repo_root`: one listing call, and one embedding probe
+    when semantic retrieval is configured."""
     checks: list[Check] = [_workspace_check(repo_root)]
     runtime, listing = _runtime_check(listing_fn)
     checks.append(runtime)
@@ -259,7 +281,7 @@ def run_preflight(
             )
         else:
             checks.append(Check("profile", OK, f"profile {profile['name']} ({profile['mood']})"))
-            checks.extend(_profile_checks(profile, repo_root, listing))
+            checks.extend(_profile_checks(profile, repo_root, listing, embedder))
     return PreflightReport(label=label, checks=tuple(checks))
 
 

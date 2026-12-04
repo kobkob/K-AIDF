@@ -186,3 +186,68 @@ def test_gate_asks_in_a_terminal_before_going_on(
     )
 
     assert go is expected
+
+
+def test_unserved_embedding_model_is_a_warning_with_the_lexical_fallback(
+    scaffold: Path,
+) -> None:
+    (scaffold / "docs").mkdir()
+    (scaffold / "docs" / "note.md").write_text("# Note\n\nSome text here.\n", encoding="utf-8")
+    profile = {
+        "name": "demo",
+        "mood": "pragmatic-auditor",
+        "rag": {
+            "enabled": True,
+            "sources": [{"path": "docs"}],
+            "semantic": {"enabled": True, "embedding_model": "nomic-embed-text"},
+        },
+    }
+    (scaffold / "model-setup.json").write_text(json.dumps(profile), encoding="utf-8")
+
+    report = pf.run_preflight(scaffold, listing_fn=_listing("m", ["m:latest"]))
+
+    semantic = _check(report, "semantic retrieval")
+    assert semantic.status == pf.WARN
+    assert "ollama pull nomic-embed-text" in (semantic.action or "")
+    assert _check(report, "rag corpus").status == pf.OK
+    assert report.ready
+
+
+def _embedding_profile(scaffold: Path, model: str) -> None:
+    profile = {
+        "name": "demo",
+        "mood": "pragmatic-auditor",
+        "rag": {"enabled": False, "semantic": {"enabled": True, "embedding_model": model}},
+    }
+    (scaffold / "model-setup.json").write_text(json.dumps(profile), encoding="utf-8")
+
+
+def test_served_embedding_model_that_embeds_is_ok(scaffold: Path) -> None:
+    _embedding_profile(scaffold, "nomic")
+
+    report = pf.run_preflight(
+        scaffold,
+        listing_fn=_listing("m", ["m:latest", "nomic:latest"]),
+        embedder=lambda model, texts: [[1.0, 0.0] for _ in texts],
+    )
+
+    assert _check(report, "semantic retrieval").status == pf.OK
+
+
+def test_served_model_that_cannot_embed_is_a_warning(scaffold: Path) -> None:
+    _embedding_profile(scaffold, "tinyllama")
+
+    def refuses(model: str, texts: list[str]) -> list[list[float]]:
+        raise pf.SemanticUnavailable("embedding model tinyllama answered HTTP 501")
+
+    report = pf.run_preflight(
+        scaffold,
+        listing_fn=_listing("m", ["m:latest", "tinyllama:latest"]),
+        embedder=refuses,
+    )
+
+    semantic = _check(report, "semantic retrieval")
+    assert semantic.status == pf.WARN
+    assert "HTTP 501" in semantic.detail
+    assert "nomic-embed-text" in (semantic.action or "")
+    assert report.ready

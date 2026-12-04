@@ -1221,6 +1221,7 @@ def _run_review_command(
 ) -> int:
     """`kob review`: propose a revision, show the diff, and write only after confirmation."""
     from ..controller import build_controller
+    from ..model_setup import retrieved_context
     from ..review import ReviewError, propose_revision, run_review
 
     try:
@@ -1254,7 +1255,8 @@ def _run_review_command(
             return False
 
     try:
-        proposal = propose_revision(project_root, path, instruction, ask)
+        context = retrieved_context(scaffold, f"{path}\n{instruction}")
+        proposal = propose_revision(project_root, path, instruction, ask, context=context)
         if proposal.changed:
             print(proposal.diff)
         outcome = run_review(
