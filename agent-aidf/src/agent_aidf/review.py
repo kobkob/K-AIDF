@@ -16,6 +16,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from .app_validation import is_app_file, validate_app_file
 from .tools import (
     ProposedAction,
     UnsafeActionPathError,
@@ -38,8 +39,23 @@ REVIEW_INSTRUCTIONS = (
 )
 
 
+MAX_APP_REPAIRS = 2  # model attempts to fix an instant-app file that does not validate
+
+
 class ReviewError(RuntimeError):
     """The review cannot produce a proposal. Nothing is written."""
+
+
+class AppSourceRefused(ReviewError):
+    """The revised instant-app file still fails its checks after the repair attempts."""
+
+    def __init__(self, path: str, problems: list[str]) -> None:
+        self.path = path
+        self.problems = list(problems)
+        super().__init__(
+            f"{path} still does not validate after {MAX_APP_REPAIRS} repair attempts; "
+            "nothing was written: " + "; ".join(problems)
+        )
 
 
 @dataclass(frozen=True)
@@ -76,6 +92,44 @@ def build_review_prompt(path: str, text: str, instruction: str, context: str = "
         )
     parts.append(f"Current document:\n{fence_untrusted(text)}\n")
     return "".join(parts)
+
+
+def build_repair_prompt(path: str, revised: str, problems: list[str], instruction: str) -> str:
+    checks = "\n".join(f"- {problem}" for problem in problems)
+    return (
+        f"Document: {path}\n"
+        f"Operator instruction: {instruction.strip()}\n\n"
+        "Your revision does not pass the file checks below. Return the corrected, complete file "
+        f"between {REVISION_OPEN} and {REVISION_CLOSE}, keeping the instruction.\n\n"
+        f"Checks:\n{checks}\n\n"
+        "Your revision:\n"
+        f"{fence_untrusted(revised)}\n"
+    )
+
+
+def repair_app_source(
+    path: str,
+    revised: str,
+    instruction: str,
+    ask: Callable[[str, str], str],
+) -> str:
+    """Return a revision of an instant-app file that passes its checks, asking the model to fix
+    each failure with the exact diagnostic, at most MAX_APP_REPAIRS times."""
+    name = Path(path).name
+    problems = validate_app_file(name, revised)
+    attempts = 0
+    while problems:
+        if attempts == MAX_APP_REPAIRS:
+            raise AppSourceRefused(path, problems)
+        attempts += 1
+        reply = ask(build_repair_prompt(path, revised, problems, instruction), REVIEW_INSTRUCTIONS)
+        candidate = extract_revision(reply)
+        if candidate is None:
+            problems = ["the reply did not contain the corrected file between the tags"]
+            continue
+        revised = candidate
+        problems = validate_app_file(name, revised)
+    return revised
 
 
 def extract_revision(reply: str) -> str | None:
@@ -125,6 +179,8 @@ def propose_revision(
     revised = extract_revision(reply)
     if revised is None:
         raise ReviewError("the model did not return a revised document; nothing was changed")
+    if is_app_file(path):
+        revised = repair_app_source(path, revised, instruction, ask)
     return ReviewProposal(path=path, original=original, revised=revised)
 
 

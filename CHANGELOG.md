@@ -14,6 +14,7 @@ The format is based on Keep a Changelog and the workspace follows SemVer while i
 
 ### Fixed
 
+- `agent-aidf`: instant apps are checked before they are written or started. Python is compiled, JSON and YAML are parsed, and HTML container tags must open and close in order; a file that fails is refused and the refusal goes to `.kaidf/action-log.jsonl`. `kob review` on an app file asks the model to repair a failing revision up to two times, with the exact diagnostic, and refuses the write if it still fails (#8)
 - `RELEASING.md`: the long lines are wrapped, so markdownlint passes across the repository
 
 ## [0.6.5] - 2026-12-04

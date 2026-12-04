@@ -10,6 +10,8 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
+from .app_validation import is_app_file, validate_app_file
+
 # Set by `kob --yolo` (see cli/main.py) for the lifetime of the process - checked by mentor.py
 # (skip the write_file/run_shell confirmation), and surfaced to the TUI/CLI/web UI so each can
 # show its own warning banner. Deliberately does NOT affect phase-acceptance confirmation,
@@ -300,6 +302,18 @@ def apply_write_action(project_root: str | Path, action: ProposedAction) -> str:
     root = Path(project_root).expanduser().resolve()
     target = resolve_safe_path(root, action.path)
     _check_write_target(root, target, action.path)
+    relative = target.relative_to(root)
+    if is_app_file(relative):
+        problems = validate_app_file(target.name, action.content)
+        if problems:
+            # Refused before anything is written. The refusal is logged next to the scaffold.
+            scaffold = root / ".kaidf"
+            if scaffold.is_dir():
+                record_action_event(
+                    scaffold,
+                    {"event": "app_source_refused", "path": action.path, "problems": problems},
+                )
+            raise UnsafeActionPathError(f"{action.path} does not validate: " + "; ".join(problems))
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(action.content, encoding="utf-8")
     return f"Wrote {len(action.content)} characters to {action.path}."

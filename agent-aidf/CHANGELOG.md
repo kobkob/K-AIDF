@@ -12,6 +12,10 @@ The format is based on Keep a Changelog and the project follows SemVer while in 
 - Semantic retrieval for the RAG layer. With `rag.semantic.enabled` in the model-setup profile, the corpus is embedded by the local Ollama runtime (`/api/embed`, `embedding_model` defaults to `nomic-embed-text`) into `.kaidf/rag/semantic-index.json`, rebuilt incrementally by chunk content. Lexical BM25 and semantic similarity are fused with reciprocal rank fusion. Without an embedding runtime the ranking stays lexical and says so. A remote provider never receives corpus text for embedding (#166)
 - `kob review` adds the project passages retrieved for the instruction to the prompt, quoted as data, not instructions (#166)
 
+### Fixed
+
+- Instant apps are checked before they are written or started. Python is compiled, JSON and YAML are parsed, and HTML container tags must open and close in order. A file that fails is refused and the refusal goes to `.kaidf/action-log.jsonl`. `kob review` on an app file asks the model to repair a failing revision up to two times, with the exact diagnostic, and refuses the write if it still fails (#8)
+
 ## [0.6.5] - 2026-12-04
 
 ### Added
