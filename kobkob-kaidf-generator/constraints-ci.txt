@@ -22,6 +22,10 @@ pluggy==1.7.0
     # via pytest
 pygments==2.21.0
     # via pytest
+coverage==7.18.0
+    # via pytest-cov
+pytest-cov==7.1.0
+    # via -r requirements-ci.in
 pytest==9.2.0
     # via kobkob-kaidf-generator (pyproject.toml)
 pyyaml==6.0.4

@@ -27,3 +27,6 @@
 
 # Windows download metadata (Mark of the Web) copied with files from Windows
 *:Zone.Identifier
+
+# Coverage data written by pytest-cov
+.coverage
