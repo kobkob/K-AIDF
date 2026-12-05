@@ -1337,6 +1337,10 @@ def _run_cli(argv: list[str]) -> int:
         except ProjectAlreadyInitializedError as exc:
             _print_already_initialized(exc.target)
             return 1
+        except GeneratorUnavailableError as exc:
+            # A missing generator is an installation problem: say how to fix it, not a traceback.
+            print(f"kob init: {exc}", file=sys.stderr)
+            return 2
         name = project_repo_root(project_root).name
         print(_("Initialized {name} at {path}").format(name=name, path=repo_root))
         return 0
