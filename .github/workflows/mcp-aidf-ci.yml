@@ -66,9 +66,11 @@ jobs:
         run: python -c "import app"
 
       - name: Run tests
-        # The engine is installed above, so its tests must run rather than skip.
+        # The engine is installed above, so its tests must run rather than skip. The end-to-end
+        # gate needs the sibling generator checkout, which this repository provides; it must run.
         env:
           KAIDF_REQUIRE_ENGINE: "1"
+          KAIDF_E2E_REQUIRE: "1"
         run: python -m pytest -q
 
   image:
