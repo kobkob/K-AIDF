@@ -6,6 +6,12 @@ The format is based on Keep a Changelog and the project follows SemVer while in 
 
 ## [Unreleased]
 
+## [0.7.0-rc1] - 2026-12-05
+
+### Changed
+
+- Version aligned with the workspace release. No functional changes; the dev and CI dependencies gained `pytest-cov` for the coverage gate (#33)
+
 ## [0.6.5] - 2026-12-04
 
 ### Added

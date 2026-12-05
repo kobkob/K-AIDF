@@ -6,6 +6,8 @@ The format is based on Keep a Changelog and the project follows SemVer while in 
 
 ## [Unreleased]
 
+## [0.7.0-rc1] - 2026-12-05
+
 ### Added
 
 - Tests: the Textual app is driven for real under Pilot (launch, `/status`, unknown command, `/exit`), and `kob menu` is covered through the command path (#33)

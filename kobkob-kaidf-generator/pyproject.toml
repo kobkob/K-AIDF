@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kobkob-kaidf-generator"
-version = "0.6.5"
+version = "0.7.0-rc1"
 license = {text = "MIT"}
 description = "Generate a K-AIDF methodology repo scaffold from a YAML spec."
 readme = "README.md"
