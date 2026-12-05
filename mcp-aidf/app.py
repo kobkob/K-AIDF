@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+import yaml
 from flask import Flask, jsonify, make_response, request
 from werkzeug.exceptions import BadRequest, RequestEntityTooLarge
 
@@ -243,7 +244,16 @@ def _load_index() -> list[dict[str, Any]]:
         if _index_cache["root"] == root and _index_cache["signature"] == signature:
             _index_cache["checked_at"] = checked_at
             return [dict(doc) for doc in _index_cache["documents"]]
-    documents = [load_record(root, file_path) for file_path in paths]
+    documents: list[dict[str, Any]] = []
+    for file_path in paths:
+        # One bad document must not take the index down for every tenant. A file whose front
+        # matter does not parse, or that is not UTF-8, is left out and the reason is logged.
+        try:
+            documents.append(load_record(root, file_path))
+        except (yaml.YAMLError, OSError, UnicodeDecodeError, ValueError) as exc:
+            app.logger.warning(
+                "MCP index skipped %s: %s", file_path.relative_to(root).as_posix(), exc
+            )
     with _index_cache_lock:
         _index_cache.update(
             root=root, signature=signature, documents=documents, checked_at=checked_at
