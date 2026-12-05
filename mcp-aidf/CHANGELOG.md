@@ -6,6 +6,14 @@ The format is based on Keep a Changelog and the project follows SemVer while in 
 
 ## [Unreleased]
 
+### Added
+
+- Quality gate (#33): `pytest-cov` is a dev and CI dependency, and the coverage tables are recorded on the issue. A blocking end-to-end test runs the whole chain (`kob init`, `kob scan`, `kob model-setup`, `kob mentor`, `kob audit`, MCP search and fetch) in a clean directory with a deterministic model; in CI a missing generator fails it instead of skipping it. A non-blocking nightly workflow runs the same chain against a live local model
+
+### Fixed
+
+- MCP: a document whose front matter does not parse, or that is not UTF-8, is left out of the index and logged, instead of making search and fetch fail for everyone (#33)
+
 ## [0.6.5] - 2026-12-04
 
 ### Changed
