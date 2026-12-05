@@ -1,0 +1,71 @@
+name: Nightly E2E benchmark
+
+# The end-to-end chain (kob init -> scan -> model-setup -> mentor -> audit -> MCP client) run
+# against a real local model. It is a benchmark, not a gate: it is never a check on pull requests,
+# it cannot block a merge or a release, and a runner without the Ollama service only records a
+# notice. The deterministic version of the same chain is the blocking gate in mcp-aidf-ci.yml.
+#
+# A self-hosted runner that has Ollama running on localhost:11434 can be chosen with the `runner`
+# input when the workflow is started by hand.
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: "Runner label (ubuntu-latest, or a self-hosted label with Ollama)"
+        required: false
+        default: "ubuntu-latest"
+        type: string
+      model:
+        description: "Local model the chain talks to (must be pulled on the runner)"
+        required: false
+        default: "tinyllama:latest"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  live-e2e:
+    name: E2E against a live local model (non-blocking)
+    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
+    timeout-minutes: 60
+    continue-on-error: true
+    env:
+      KAIDF_E2E_LIVE: "1"
+      AIDF_MODEL: ${{ inputs.model || 'tinyllama:latest' }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Look for the Ollama service
+        id: ollama
+        run: |
+          if command -v ollama >/dev/null 2>&1 && curl -sf http://localhost:11434/api/tags >/dev/null; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No Ollama service on this runner; the live benchmark is not run here."
+          fi
+
+      - name: Set up Python
+        if: steps.ollama.outputs.available == 'true'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Install the packages
+        if: steps.ollama.outputs.available == 'true'
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r mcp-aidf/requirements-ci.txt
+          python -m pip install -c agent-aidf/constraints-ci.txt ./agent-aidf
+
+      - name: Run the chain against the live model
+        if: steps.ollama.outputs.available == 'true'
+        working-directory: mcp-aidf
+        env:
+          KAIDF_REQUIRE_ENGINE: "1"
+        run: python -m pytest -q tests/test_e2e_gate.py
