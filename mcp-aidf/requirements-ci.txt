@@ -87,6 +87,10 @@ pygments==2.21.0
     # via pytest
 pyjwt==2.15.1
     # via mcp
+coverage==7.18.0
+    # via pytest-cov
+pytest-cov==7.1.0
+    # via -r requirements-ci.in
 pytest==9.2.0
     # via -r requirements-ci.in
 python-multipart==0.0.34
