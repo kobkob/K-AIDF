@@ -8,12 +8,20 @@ The format is based on Keep a Changelog and the workspace follows SemVer while i
 
 ### Added
 
+- Quality gate (#33): `pytest-cov` is a dev and CI dependency, and the coverage tables are recorded on the issue. A blocking end-to-end test runs the whole chain (`kob init`, `kob scan`, `kob model-setup`, `kob mentor`, `kob audit`, MCP search and fetch) in a clean directory with a deterministic model; in CI a missing generator fails it instead of skipping it. A non-blocking nightly workflow runs the same chain against a live local model
+- Tests: the Textual app is driven for real under Pilot (launch, `/status`, unknown command, `/exit`), and `kob menu` is covered through the command path (#33)
 - `agent-aidf`: `kob preflight` checks what a model run needs before it starts: the scaffold is writable, the local runtime answers, the model is downloaded, and the model-setup profile can run. Each missing item says how to fix it, and `--fix` offers `ollama pull` after confirmation. `kob mentor` and `kob review` run the same checks; in a terminal they ask before going on past a missing item, and in a script they print the problems and continue (#163)
 - `agent-aidf`: semantic retrieval for the RAG layer. With `rag.semantic.enabled` in the model-setup profile, the corpus is embedded by the local Ollama runtime (`/api/embed`, `embedding_model` defaults to `nomic-embed-text`) into `.kaidf/rag/semantic-index.json`, rebuilt incrementally by chunk content. Lexical BM25 and semantic similarity are fused with reciprocal rank fusion. Without an embedding runtime the ranking stays lexical and says so (#166)
 - `agent-aidf`: `kob review` adds the project passages retrieved for the instruction to the prompt, quoted as data, not instructions (#166)
 
+### Changed
+
+- The translation template (`locale/agent_aidf.pot`) is regenerated from the source: it had 50 messages for 109 translatable strings. A test keeps it in step with the code (#33)
+
 ### Fixed
 
+- `kob init` without the K-AIDF generator prints how to install it and exits with status 2, instead of a traceback (#33)
+- MCP: a document whose front matter does not parse, or that is not UTF-8, is left out of the index and logged, instead of making search and fetch fail for everyone (#33)
 - `agent-aidf`: instant apps are checked before they are written or started. Python is compiled, JSON and YAML are parsed, and HTML container tags must open and close in order; a file that fails is refused and the refusal goes to `.kaidf/action-log.jsonl`. `kob review` on an app file asks the model to repair a failing revision up to two times, with the exact diagnostic, and refuses the write if it still fails (#8)
 - `RELEASING.md`: the long lines are wrapped, so markdownlint passes across the repository
 

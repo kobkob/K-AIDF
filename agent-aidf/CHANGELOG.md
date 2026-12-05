@@ -8,12 +8,18 @@ The format is based on Keep a Changelog and the project follows SemVer while in 
 
 ### Added
 
+- Tests: the Textual app is driven for real under Pilot (launch, `/status`, unknown command, `/exit`), and `kob menu` is covered through the command path (#33)
 - `kob preflight` checks what a model run needs before it starts: the scaffold is writable, the local runtime answers, the model is downloaded, and the model-setup profile can run. Each missing item says how to fix it, and `--fix` offers `ollama pull` after confirmation. `kob mentor` and `kob review` run the same checks; in a terminal they ask before going on past a missing item, and in a script they print the problems and continue (#163)
 - Semantic retrieval for the RAG layer. With `rag.semantic.enabled` in the model-setup profile, the corpus is embedded by the local Ollama runtime (`/api/embed`, `embedding_model` defaults to `nomic-embed-text`) into `.kaidf/rag/semantic-index.json`, rebuilt incrementally by chunk content. Lexical BM25 and semantic similarity are fused with reciprocal rank fusion. Without an embedding runtime the ranking stays lexical and says so. A remote provider never receives corpus text for embedding (#166)
 - `kob review` adds the project passages retrieved for the instruction to the prompt, quoted as data, not instructions (#166)
 
+### Changed
+
+- The translation template (`locale/agent_aidf.pot`) is regenerated from the source: it had 50 messages for 109 translatable strings. A test keeps it in step with the code (#33)
+
 ### Fixed
 
+- `kob init` without the K-AIDF generator prints how to install it and exits with status 2, instead of a traceback (#33)
 - Instant apps are checked before they are written or started. Python is compiled, JSON and YAML are parsed, and HTML container tags must open and close in order. A file that fails is refused and the refusal goes to `.kaidf/action-log.jsonl`. `kob review` on an app file asks the model to repair a failing revision up to two times, with the exact diagnostic, and refuses the write if it still fails (#8)
 
 ## [0.6.5] - 2026-12-04
