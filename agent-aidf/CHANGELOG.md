@@ -6,6 +6,17 @@ The format is based on Keep a Changelog and the project follows SemVer while in 
 
 ## [Unreleased]
 
+### Added
+
+- Crypto-Agility v1 (#186): integrity records carry a self-describing digest envelope (`digest_alg`, `digest`, `secondary_digest_alg`, `secondary_digest`, `signature_scheme`). Action-log entries are sha256 + sha3_256 sealed. Legacy `sha256:<hex>` records still verify. `kob audit --crypto-policy standard|hybrid-pqc` checks `.kaidf/action-log.jsonl` and exits 1 on failure. Signature bytes are not verified yet.
+- KAIDF-AMM scorecard (#187): `kob audit --format scorecard` emits the 0-100 score, the per-dimension breakdown, the maturity level, the priority gaps and an integrity envelope, as JSON or Markdown with `--markdown`. `kob audit --format pdf --output FILE` writes an executive PDF from a dependency-free generator.
+- Git enforcement hooks (#188): `kob hooks install [--pre-push] [--force]`, `kob hooks status` and `kob hooks uninstall`. The pre-commit hook checks the `.kaidf/` contract, credentials in the staged diff and staged `.env` files. The opt-in pre-push hook runs the audit gate. A hook kob did not install is kept as `<hook>.kob-backup` with `--force`.
+
+### Changed
+
+- Action-log entries carry an `integrity` envelope. Entries written before this change are unchanged and still valid.
+- The translation template is regenerated for the new command help.
+
 ## [0.7.0-rc1] - 2026-12-05
 
 ### Added
