@@ -57,6 +57,7 @@ from ..mentor import (
     reset_mentor_state,
 )
 from ..model_setup import status_summary as model_setup_status
+from ..pdf_report import render_pdf
 from ..ports import parse_tcp_port, tcp_port_argument
 from ..preflight import fix_command, gate, is_interactive, run_preflight
 from ..project import (
@@ -72,6 +73,7 @@ from ..project import (
     resolve_runtime_repo_root,
 )
 from ..provider_models import ModelsUnavailableError, list_provider_models
+from ..scorecard import build_scorecard, render_scorecard_markdown, scorecard_pdf_lines
 from ..shell import run_shell
 from ..terminal_output import (
     active_model,
@@ -818,6 +820,20 @@ def _build_cli_parser() -> argparse.ArgumentParser:
         help=_("Exit with code 1 when any critical finding is present."),
     )
     audit_parser.add_argument(
+        "--format",
+        choices=("text", "json", "scorecard", "pdf"),
+        help=_(
+            "text (default), json, scorecard (the KAIDF-AMM scorecard as JSON, or Markdown with "
+            "--markdown), or pdf (an executive PDF; needs --output)."
+        ),
+    )
+    audit_parser.add_argument(
+        "--output", metavar="FILE", help=_("Write a scorecard or PDF to FILE instead of stdout.")
+    )
+    audit_parser.add_argument(
+        "--markdown", action="store_true", help=_("With --format scorecard, print Markdown.")
+    )
+    audit_parser.add_argument(
         "--crypto-policy",
         choices=CRYPTO_POLICIES,
         help=_(
@@ -935,14 +951,42 @@ def _run_audit_command(
     fail_under: int | None = None,
     fail_on_critical: bool = False,
     crypto_policy: str | None = None,
+    output_format: str | None = None,
+    output: str | None = None,
+    markdown: bool = False,
 ) -> int:
+    fmt = output_format or ("json" if as_json else "text")
+    if as_json and fmt != "json":
+        print("kob audit: --json cannot be combined with --format.", file=sys.stderr)
+        return 2
+    if markdown and fmt != "scorecard":
+        print("kob audit: --markdown needs --format scorecard.", file=sys.stderr)
+        return 2
+    if fmt == "pdf" and not output:
+        print("kob audit: --format pdf needs --output FILE.", file=sys.stderr)
+        return 2
     try:
         result = run_audit(path)
         crypto = crypto_policy_report(path, crypto_policy) if crypto_policy else None
     except ValueError as exc:
         print(f"kob audit: {exc}", file=sys.stderr)
         return 2
-    if as_json:
+    if fmt == "scorecard":
+        card = build_scorecard(result)
+        if markdown:
+            text = render_scorecard_markdown(card)
+        else:
+            text = json.dumps(card, ensure_ascii=False, indent=2) + "\n"
+        if output:
+            Path(output).write_text(text, encoding="utf-8")
+            print(f"Scorecard written to {output}", file=sys.stderr)
+        else:
+            print(text, end="")
+    elif fmt == "pdf":
+        data = render_pdf(scorecard_pdf_lines(build_scorecard(result)), title="KAIDF-AMM Scorecard")
+        Path(output).write_bytes(data)
+        print(f"PDF scorecard written to {output} ({len(data)} bytes)", file=sys.stderr)
+    elif fmt == "json":
         payload = result.to_dict()
         if crypto is not None:
             payload["crypto_policy"] = crypto.to_dict()
@@ -1393,6 +1437,9 @@ def _run_cli(argv: list[str]) -> int:
             fail_under=args.fail_under,
             fail_on_critical=args.fail_on_critical,
             crypto_policy=args.crypto_policy,
+            output_format=args.format,
+            output=args.output,
+            markdown=args.markdown,
         )
 
     if args.command == "ext":
