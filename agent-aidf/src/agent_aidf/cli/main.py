@@ -26,13 +26,20 @@ from werkzeug.serving import BaseWSGIServer
 from .. import __version__
 from .. import webui as webui_module
 from ..appliance import ApplianceError, apply_notebook, write_template
-from ..audit import SEVERITY_ORDER, has_critical_findings, print_audit_report, run_audit
+from ..audit import (
+    SEVERITY_ORDER,
+    crypto_policy_report,
+    has_critical_findings,
+    print_audit_report,
+    run_audit,
+)
 from ..controller import (
     OllamaChatController,
     apply_model_override,
     build_controller,
     explicit_local_model,
 )
+from ..crypto_agility import CRYPTO_POLICIES
 from ..extensions.extension_loader import active_registry, inventory, render_inventory_text
 from ..generator_bridge import (
     GeneratorError,
@@ -810,6 +817,15 @@ def _build_cli_parser() -> argparse.ArgumentParser:
         action="store_true",
         help=_("Exit with code 1 when any critical finding is present."),
     )
+    audit_parser.add_argument(
+        "--crypto-policy",
+        choices=CRYPTO_POLICIES,
+        help=_(
+            "Check the integrity records in .kaidf/action-log.jsonl against a crypto policy. "
+            "standard: every envelope must verify. hybrid-pqc: every record needs a sha256 + "
+            "sha3_256 envelope declaring the ed25519+ml-dsa-65 scheme. Exit 1 on failure."
+        ),
+    )
 
     ui_help = _("Launch the mentor web UI (Maturity Model phases + mentor chat).")
     for name in ("ui", "serve"):
@@ -918,18 +934,32 @@ def _run_audit_command(
     severity: str | None = None,
     fail_under: int | None = None,
     fail_on_critical: bool = False,
+    crypto_policy: str | None = None,
 ) -> int:
     try:
         result = run_audit(path)
+        crypto = crypto_policy_report(path, crypto_policy) if crypto_policy else None
     except ValueError as exc:
         print(f"kob audit: {exc}", file=sys.stderr)
         return 2
     if as_json:
-        print(json.dumps(result.to_dict(), ensure_ascii=False, indent=2))
+        payload = result.to_dict()
+        if crypto is not None:
+            payload["crypto_policy"] = crypto.to_dict()
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
     else:
         print_audit_report(result, Console(), severity)
+        if crypto is not None:
+            _print_crypto_report(crypto)
 
     exit_code = 0
+    if crypto is not None and not crypto.passed:
+        print(
+            f"kob audit: crypto policy {crypto.policy!r} failed "
+            f"({len(crypto.findings)} finding(s)).",
+            file=sys.stderr,
+        )
+        exit_code = 1
     if fail_under is not None and result.score < fail_under:
         print(
             f"kob audit: score {result.score} is below --fail-under {fail_under}.",
@@ -940,6 +970,16 @@ def _run_audit_command(
         print("kob audit: critical findings are present.", file=sys.stderr)
         exit_code = 1
     return exit_code
+
+
+def _print_crypto_report(report) -> None:
+    status = "passed" if report.passed else "FAILED"
+    print(
+        f"Crypto policy {report.policy}: {status} "
+        f"({report.records} record(s), {report.legacy} legacy)"
+    )
+    for finding in report.findings:
+        print(f"  - {finding.record}: {finding.problem}")
 
 
 def _print_already_initialized(target: Path) -> None:
@@ -1352,6 +1392,7 @@ def _run_cli(argv: list[str]) -> int:
             severity=args.severity,
             fail_under=args.fail_under,
             fail_on_critical=args.fail_on_critical,
+            crypto_policy=args.crypto_policy,
         )
 
     if args.command == "ext":

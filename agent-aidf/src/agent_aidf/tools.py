@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .app_validation import is_app_file, validate_app_file
+from .crypto_agility import seal_record
 
 # Set by `kob --yolo` (see cli/main.py) for the lifetime of the process - checked by mentor.py
 # (skip the write_file/run_shell confirmation), and surfaced to the TUI/CLI/web UI so each can
@@ -287,8 +288,10 @@ def record_action_event(repo_root: str | Path, event: dict) -> None:
     repo = Path(repo_root)
     repo.mkdir(parents=True, exist_ok=True)
     entry = {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), **event}
+    # The entry carries its own digest envelope (see crypto_agility); the file stays JSON lines.
+    sealed = seal_record(entry)
     with open(repo / ACTION_LOG_NAME, "a", encoding="utf-8") as handle:
-        handle.write(json.dumps(entry, ensure_ascii=False, sort_keys=True) + "\n")
+        handle.write(json.dumps(sealed, ensure_ascii=False, sort_keys=True) + "\n")
 
 
 def apply_write_action(project_root: str | Path, action: ProposedAction) -> str:
