@@ -34,6 +34,7 @@ from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
 
+from .crypto_agility import CRYPTO_POLICIES, PolicyFinding, PolicyReport, check_records
 from .document_rules import REQUIRED_FRONT_MATTER
 from .repo import _parse_front_matter, resolve_repo_root
 
@@ -975,4 +976,43 @@ def run_audit(repo_path: str | Path) -> AuditResult:
     )
     return AuditResult(
         repo_path=str(root), dimensions=dimensions, scaffold_path=str(layout.scaffold)
+    )
+
+
+def crypto_policy_report(repo_path: str | Path, policy: str) -> PolicyReport:
+    """Check the repository's integrity records against a crypto policy. Read-only.
+
+    The records are the append-only action log in the scaffold (``.kaidf/action-log.jsonl``).
+    A log that is missing is an empty record set: nothing to attest. A line that is not valid
+    JSON is a finding, not a crash.
+    """
+    if policy not in CRYPTO_POLICIES:
+        raise ValueError(f"unknown crypto policy: {policy!r}")
+    root = resolve_repo_root(repo_path)
+    layout = resolve_layout(root)
+    log = layout.scaffold / "action-log.jsonl"
+    parsed: list[tuple[str, dict[str, Any]]] = []
+    malformed: list[PolicyFinding] = []
+    if log.is_file():
+        for number, line in enumerate(log.read_text(encoding="utf-8").splitlines(), start=1):
+            if not line.strip():
+                continue
+            label = f"action-log.jsonl:{number}"
+            try:
+                record = json.loads(line)
+            except json.JSONDecodeError:
+                malformed.append(PolicyFinding(label, "line is not valid JSON"))
+                continue
+            if not isinstance(record, dict):
+                malformed.append(PolicyFinding(label, "line is not a JSON object"))
+                continue
+            parsed.append((label, record))
+    report = check_records(parsed, policy)
+    if not malformed:
+        return report
+    return PolicyReport(
+        policy=report.policy,
+        records=report.records + len(malformed),
+        legacy=report.legacy,
+        findings=tuple(malformed) + report.findings,
     )

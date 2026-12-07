@@ -6,9 +6,9 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: agent-aidf 0.6.5\n"
+"Project-Id-Version: agent-aidf 0.7.0-rc1\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 16:35-0500\n"
+"POT-Creation-Date: 2026-12-07 16:05-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,25 +17,25 @@ msgstr ""
 "Content-Type: text/plain; charset=CHARSET\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/agent_aidf/cli/main.py:122
+#: src/agent_aidf/cli/main.py:129
 msgid "Alias for /ui."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:822
+#: src/agent_aidf/cli/main.py:838
 msgid ""
 "Allow the web UI to start while KOB_YOLO is set. Anyone who can reach the "
 "page can then apply file writes without confirmation."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:1153
+#: src/agent_aidf/cli/main.py:1193
 msgid "Answer (blank to skip): "
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:359
+#: src/agent_aidf/cli/main.py:366
 msgid "Anything else you type is sent to the active model as a chat prompt."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:685
+#: src/agent_aidf/cli/main.py:692
 msgid ""
 "Apply file writes proposed by the mentor without asking. Shell commands "
 "still ask. The same setting applies when KOB_YOLO is set in the environment."
@@ -46,75 +46,83 @@ msgstr ""
 msgid "Available: {names}."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:846
+#: src/agent_aidf/cli/main.py:862
 msgid "Bootstrap a K-AIDF appliance from a notebook."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:773
+#: src/agent_aidf/cli/main.py:780
 msgid ""
 "Bootstrap the project's docs, RAG corpus and QLoRA dataset from its files."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:478
+#: src/agent_aidf/cli/main.py:485
 #, python-brace-format
 msgid "Chat failed unexpectedly: {error}"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:750
+#: src/agent_aidf/cli/main.py:824
+msgid ""
+"Check the integrity records in .kaidf/action-log.jsonl against a crypto "
+"policy. standard: every envelope must verify. hybrid-pqc: every record needs "
+"a sha256 + sha3_256 envelope declaring the ed25519+ml-dsa-65 scheme. Exit 1 "
+"on failure."
+msgstr ""
+
+#: src/agent_aidf/cli/main.py:757
 msgid ""
 "Check the runtime, the model, the workspace and the profile before a run."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:896
+#: src/agent_aidf/cli/main.py:912
 msgid "Command to explain, for example `audit` or `ext list`."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:355
+#: src/agent_aidf/cli/main.py:362
 msgid "Commands:"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:852
+#: src/agent_aidf/cli/main.py:868
 msgid "Configure .kaidf/ from the kaidf-config cell of a notebook."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:714
+#: src/agent_aidf/cli/main.py:721
 msgid "Continue the persisted mentor workflow."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:421
+#: src/agent_aidf/cli/main.py:428
 #, python-brace-format
 msgid "Copied {label} to your clipboard."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:423
+#: src/agent_aidf/cli/main.py:430
 #, python-brace-format
 msgid ""
 "Copied {label} via your terminal's clipboard escape sequence (if your "
 "terminal supports it) - direct clipboard access failed: {error}"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:117
+#: src/agent_aidf/cli/main.py:124
 msgid "Copy the last reply to your system clipboard."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:118
+#: src/agent_aidf/cli/main.py:125
 msgid "Copy the whole visible canvas transcript to your system clipboard."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:693
+#: src/agent_aidf/cli/main.py:700
 msgid "Create .kaidf/ in the current project."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:120
+#: src/agent_aidf/cli/main.py:127
 msgid "Create the local .kaidf/ directory using the default pattern."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:371
+#: src/agent_aidf/cli/main.py:378
 #, python-brace-format
 msgid "Current Status - K-AIDF Phase {current}/{total}"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:335
+#: src/agent_aidf/cli/main.py:342
 #, python-brace-format
 msgid ""
 "Current directory:\n"
@@ -126,11 +134,11 @@ msgstr ""
 msgid "Did you mean '{name}'?"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:878
+#: src/agent_aidf/cli/main.py:894
 msgid "Document to revise, relative to the project."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:639
+#: src/agent_aidf/cli/main.py:646
 msgid "Error running command:"
 msgstr ""
 
@@ -138,29 +146,29 @@ msgstr ""
 msgid "Exit requested from the web UI. Stopping the server..."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:811
+#: src/agent_aidf/cli/main.py:818
 msgid "Exit with code 1 when any critical finding is present."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:806
+#: src/agent_aidf/cli/main.py:813
 msgid "Exit with code 1 when the score is below this value (0-100)."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:1437
+#: src/agent_aidf/cli/main.py:1478
 #, python-brace-format
 msgid "Generated template framework inside: {out}"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:623
+#: src/agent_aidf/cli/main.py:630
 msgid "Goodbye!"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:1345
+#: src/agent_aidf/cli/main.py:1385
 #, python-brace-format
 msgid "Initialized {name} at {path}"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:836
+#: src/agent_aidf/cli/main.py:852
 msgid "Inspect and install extensions."
 msgstr ""
 
@@ -168,58 +176,58 @@ msgstr ""
 msgid "It takes no subcommands."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:350
+#: src/agent_aidf/cli/main.py:357
 #, python-brace-format
 msgid "Kob agent {version} - model {model}"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:126 src/agent_aidf/cli/main.py:814
+#: src/agent_aidf/cli/main.py:133 src/agent_aidf/cli/main.py:830
 msgid "Launch the mentor web UI (Maturity Model phases + mentor chat)."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:721
+#: src/agent_aidf/cli/main.py:728
 msgid "List every mentor question asked so far, with its answer, in order."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:841
+#: src/agent_aidf/cli/main.py:857
 msgid "List extensions, what they registered, and their install integrity."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:739
+#: src/agent_aidf/cli/main.py:746
 msgid "List the models the active inference provider serves."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:496
+#: src/agent_aidf/cli/main.py:503
 #, python-brace-format
 msgid "Mentor failed unexpectedly: {error}"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:656
+#: src/agent_aidf/cli/main.py:663
 msgid ""
 "Model for this run: an Ollama tag, or an OpenAI model when "
 "AIDF_CHAT_PROVIDER=openai. Overrides AIDF_MODEL, AIDF_OLLAMA_MODEL and "
 "OLLAMA_MODEL."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:333
+#: src/agent_aidf/cli/main.py:340
 #, python-brace-format
 msgid "Model: {model}"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:858
+#: src/agent_aidf/cli/main.py:874
 msgid "Notebook whose kaidf-config cell holds the workspace settings."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:593 src/agent_aidf/cli/main.py:600
+#: src/agent_aidf/cli/main.py:600 src/agent_aidf/cli/main.py:607
 msgid "Nothing to copy yet."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:758
+#: src/agent_aidf/cli/main.py:765
 msgid ""
 "Offer the repair of the first missing item (ollama pull), after confirmation."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:767
+#: src/agent_aidf/cli/main.py:774
 msgid "Open a numbered menu over status, mentor, models, scan and audit."
 msgstr ""
 
@@ -228,56 +236,56 @@ msgstr ""
 msgid "Open this URL once in your browser to start a session: {url}"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:677
+#: src/agent_aidf/cli/main.py:684
 msgid "Path to a K-AIDF repository override."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:676
+#: src/agent_aidf/cli/main.py:683
 msgid "Path to the creator project."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:538
+#: src/agent_aidf/cli/main.py:545
 #, python-brace-format
 msgid ""
 "Port {port} is already in use, so the web UI was not started. Free the port "
 "or set AIDF_UI_PORT to another one."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:753
+#: src/agent_aidf/cli/main.py:760
 msgid "Print the checks as JSON."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:796
+#: src/agent_aidf/cli/main.py:803
 msgid "Print the full result as JSON."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:843
+#: src/agent_aidf/cli/main.py:859
 msgid "Print the inventory as JSON."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:744
+#: src/agent_aidf/cli/main.py:751
 msgid "Print the provider, the active model and the model list as JSON."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:779
+#: src/agent_aidf/cli/main.py:786
 msgid "Print the scan plan as JSON; write nothing."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:711
+#: src/agent_aidf/cli/main.py:718
 msgid ""
 "Print the status as JSON (phases, KAIDF-AMM scorecard, extensions, model)."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:606
+#: src/agent_aidf/cli/main.py:613
 #, python-brace-format
 msgid "Processing mentor answer: '{answer}'"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:579
+#: src/agent_aidf/cli/main.py:586
 msgid "Project Status"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:863
+#: src/agent_aidf/cli/main.py:879
 msgid "Recreate .kaidf/ from scratch instead of keeping an existing one."
 msgstr ""
 
@@ -288,35 +296,35 @@ msgid ""
 "accept that risk explicitly, run `kob ui --yolo-web`."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:699
+#: src/agent_aidf/cli/main.py:706
 msgid ""
 "Replace an existing .kaidf/ with a freshly generated one. The old directory "
 "is kept as .kaidf.bak-<timestamp>; mentor state, instant apps, contracts and "
 "policy are carried over."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:466
+#: src/agent_aidf/cli/main.py:473
 #, python-brace-format
 msgid "Replied in {elapsed:.1f}s"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:462
+#: src/agent_aidf/cli/main.py:469
 #, python-brace-format
 msgid "Replied in {elapsed:.1f}s ({tokens} tokens)"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:1393
+#: src/agent_aidf/cli/main.py:1434
 #, python-brace-format
 msgid "Reset mentor workflow state at {path}"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:876
+#: src/agent_aidf/cli/main.py:892
 msgid ""
 "Revise a project document with the active model. Shows a diff; writes on "
 "confirm."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:364
+#: src/agent_aidf/cli/main.py:371
 msgid ""
 "Run a command above by typing it into the prompt below.\n"
 "Example: [italic green]/status[/italic green] or [italic green]/init[/italic "
@@ -324,99 +332,99 @@ msgid ""
 "Or just type a message to chat with the active model."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:671
+#: src/agent_aidf/cli/main.py:678
 msgid "Run a kob command non-interactively instead of launching the TUI."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:830
+#: src/agent_aidf/cli/main.py:846
 msgid "Run the K-AIDF generator against a spec."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:573
+#: src/agent_aidf/cli/main.py:580
 #, python-brace-format
 msgid ""
 "Running /init via the generator...\n"
 "Initialized {name} at {path}"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:792
+#: src/agent_aidf/cli/main.py:799
 msgid "Score a K-AIDF repository against the KAIDF-AMM audit matrix."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:706
+#: src/agent_aidf/cli/main.py:713
 msgid "Show current project and .kaidf runtime status."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:801
+#: src/agent_aidf/cli/main.py:808
 msgid ""
 "Show only findings at this severity or above. --json always lists every "
 "check."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:890
+#: src/agent_aidf/cli/main.py:906
 msgid "Show the command list, or the help of one command."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:121
+#: src/agent_aidf/cli/main.py:128
 msgid "Show the pending mentor question, or record an answer."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:123
+#: src/agent_aidf/cli/main.py:130
 msgid "Show the status of the 5 K-AIDF delivery phases."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:776
+#: src/agent_aidf/cli/main.py:783
 msgid "Show what would be written; write nothing."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:608
+#: src/agent_aidf/cli/main.py:615
 msgid "Showing the pending mentor question..."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:732
+#: src/agent_aidf/cli/main.py:739
 msgid "Start the interactive OLMo-backed shell (deprecated)."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:548
+#: src/agent_aidf/cli/main.py:555
 #, python-brace-format
 msgid "Starting the web UI at {url} ..."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:119
+#: src/agent_aidf/cli/main.py:126
 msgid "Stop the web UI if running, then quit kob."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:532
+#: src/agent_aidf/cli/main.py:539
 #, python-brace-format
 msgid ""
 "The web UI assets are missing ({path}). Run `npm run build` in agent-aidf/"
 "webui/ first."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:515
+#: src/agent_aidf/cli/main.py:522
 #, python-brace-format
 msgid "The web UI could not start on port {port}: {error}"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:328
+#: src/agent_aidf/cli/main.py:335
 msgid "Type a command here (e.g. /status)..."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:627
+#: src/agent_aidf/cli/main.py:634
 msgid "Unknown command:"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:1440
+#: src/agent_aidf/cli/main.py:1481
 #, python-brace-format
 msgid "Unknown command: {command}"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:630
+#: src/agent_aidf/cli/main.py:637
 #, python-brace-format
 msgid "Valid commands: {commands}"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:526
+#: src/agent_aidf/cli/main.py:533
 #, python-brace-format
 msgid "Web UI is already running at {url}"
 msgstr ""
@@ -426,36 +434,36 @@ msgstr ""
 msgid "Web UI listening on http://{host}:{port}"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:556 src/agent_aidf/webui.py:310
+#: src/agent_aidf/cli/main.py:563 src/agent_aidf/webui.py:310
 msgid "Web UI stopped."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:355
+#: src/agent_aidf/cli/main.py:362
 msgid "Welcome!"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:880
+#: src/agent_aidf/cli/main.py:896
 msgid "What to change, for example 'tighten the scope section'."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:761
+#: src/agent_aidf/cli/main.py:768
 msgid "With --fix: run the repair without asking."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:726
+#: src/agent_aidf/cli/main.py:733
 msgid "With --transcript: print the transcript as JSON instead of text."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:868
+#: src/agent_aidf/cli/main.py:884
 msgid "Write a starter notebook for Google Colab, Kaggle and JupyterLab."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:885
+#: src/agent_aidf/cli/main.py:901
 msgid ""
 "Write the change without asking. Same confirmation rule as kob scan --yes."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:782
+#: src/agent_aidf/cli/main.py:789
 msgid "Write the outputs without asking first."
 msgstr ""
 
@@ -463,7 +471,7 @@ msgstr ""
 msgid "examples:"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:650
+#: src/agent_aidf/cli/main.py:657
 msgid "expected a model name, got an empty value"
 msgstr ""
 
@@ -476,46 +484,46 @@ msgstr ""
 msgid "kob help: unknown command '{word}' for '{where}'."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:580
+#: src/agent_aidf/cli/main.py:587
 msgid "no"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:378
+#: src/agent_aidf/cli/main.py:385
 msgid "status: Phase 0. Use /init to begin your work"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:380
+#: src/agent_aidf/cli/main.py:387
 #, python-brace-format
 msgid "status: Phase 0/{total}. Use /mentor to begin your work"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:385
+#: src/agent_aidf/cli/main.py:392
 #, python-brace-format
 msgid "status: Phase {current}/{total}."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:382
+#: src/agent_aidf/cli/main.py:389
 #, python-brace-format
 msgid "status: Phase {current}/{total}. Pending category: {category}"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:598
+#: src/agent_aidf/cli/main.py:605
 msgid "the full canvas transcript"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:591
+#: src/agent_aidf/cli/main.py:598
 msgid "the last reply"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:150
+#: src/agent_aidf/cli/main.py:157
 msgid "unknown"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:580
+#: src/agent_aidf/cli/main.py:587
 msgid "yes"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:446
+#: src/agent_aidf/cli/main.py:453
 #, python-brace-format
 msgid "{verb}... {elapsed}s"
 msgstr ""
