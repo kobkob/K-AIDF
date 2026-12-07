@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: agent-aidf 0.7.0-rc1\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 16:07-0500\n"
+"POT-Creation-Date: 2026-12-07 16:09-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -27,7 +27,11 @@ msgid ""
 "page can then apply file writes without confirmation."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:1237
+#: src/agent_aidf/cli/main.py:892
+msgid "Also install the pre-push hook: the audit gate runs before a push."
+msgstr ""
+
+#: src/agent_aidf/cli/main.py:1280
 msgid "Answer (blank to skip): "
 msgstr ""
 
@@ -46,7 +50,7 @@ msgstr ""
 msgid "Available: {names}."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:878
+#: src/agent_aidf/cli/main.py:901
 msgid "Bootstrap a K-AIDF appliance from a notebook."
 msgstr ""
 
@@ -73,7 +77,7 @@ msgid ""
 "Check the runtime, the model, the workspace and the profile before a run."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:928
+#: src/agent_aidf/cli/main.py:951
 msgid "Command to explain, for example `audit` or `ext list`."
 msgstr ""
 
@@ -81,7 +85,7 @@ msgstr ""
 msgid "Commands:"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:884
+#: src/agent_aidf/cli/main.py:907
 msgid "Configure .kaidf/ from the kaidf-config cell of a notebook."
 msgstr ""
 
@@ -134,7 +138,7 @@ msgstr ""
 msgid "Did you mean '{name}'?"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:910
+#: src/agent_aidf/cli/main.py:933
 msgid "Document to revise, relative to the project."
 msgstr ""
 
@@ -154,7 +158,7 @@ msgstr ""
 msgid "Exit with code 1 when the score is below this value (0-100)."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:1525
+#: src/agent_aidf/cli/main.py:1571
 #, python-brace-format
 msgid "Generated template framework inside: {out}"
 msgstr ""
@@ -163,13 +167,21 @@ msgstr ""
 msgid "Goodbye!"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:1429
+#: src/agent_aidf/cli/main.py:1472
 #, python-brace-format
 msgid "Initialized {name} at {path}"
 msgstr ""
 
 #: src/agent_aidf/cli/main.py:868
 msgid "Inspect and install extensions."
+msgstr ""
+
+#: src/agent_aidf/cli/main.py:878
+msgid "Install Git hooks that enforce the K-AIDF checks."
+msgstr ""
+
+#: src/agent_aidf/cli/main.py:882
+msgid "Install the pre-commit hook (and --pre-push) in a repository."
 msgstr ""
 
 #: src/agent_aidf/cli/help.py:471
@@ -214,7 +226,7 @@ msgstr ""
 msgid "Model: {model}"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:890
+#: src/agent_aidf/cli/main.py:913
 msgid "Notebook whose kaidf-config cell holds the workspace settings."
 msgstr ""
 
@@ -285,7 +297,7 @@ msgstr ""
 msgid "Project Status"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:895
+#: src/agent_aidf/cli/main.py:918
 msgid "Recreate .kaidf/ from scratch instead of keeping an existing one."
 msgstr ""
 
@@ -294,6 +306,14 @@ msgid ""
 "Refusing to start the web UI while KOB_YOLO is set. Under yolo, anyone who "
 "can reach the page can have file writes applied without confirmation. To "
 "accept that risk explicitly, run `kob ui --yolo-web`."
+msgstr ""
+
+#: src/agent_aidf/cli/main.py:884
+msgid "Remove the K-AIDF hooks and restore any hook they moved aside."
+msgstr ""
+
+#: src/agent_aidf/cli/main.py:897
+msgid "Replace a hook kob did not install, keeping it as <hook>.kob-backup."
 msgstr ""
 
 #: src/agent_aidf/cli/main.py:708
@@ -313,12 +333,12 @@ msgstr ""
 msgid "Replied in {elapsed:.1f}s ({tokens} tokens)"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:1481
+#: src/agent_aidf/cli/main.py:1527
 #, python-brace-format
 msgid "Reset mentor workflow state at {path}"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:908
+#: src/agent_aidf/cli/main.py:931
 msgid ""
 "Revise a project document with the active model. Shows a diff; writes on "
 "confirm."
@@ -361,7 +381,7 @@ msgid ""
 "check."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:922
+#: src/agent_aidf/cli/main.py:945
 msgid "Show the command list, or the help of one command."
 msgstr ""
 
@@ -375,6 +395,10 @@ msgstr ""
 
 #: src/agent_aidf/cli/main.py:785
 msgid "Show what would be written; write nothing."
+msgstr ""
+
+#: src/agent_aidf/cli/main.py:883
+msgid "Show which K-AIDF hooks are installed."
 msgstr ""
 
 #: src/agent_aidf/cli/main.py:617
@@ -414,7 +438,7 @@ msgstr ""
 msgid "Unknown command:"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:1528
+#: src/agent_aidf/cli/main.py:1574
 #, python-brace-format
 msgid "Unknown command: {command}"
 msgstr ""
@@ -442,7 +466,7 @@ msgstr ""
 msgid "Welcome!"
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:912
+#: src/agent_aidf/cli/main.py:935
 msgid "What to change, for example 'tighten the scope section'."
 msgstr ""
 
@@ -462,11 +486,11 @@ msgstr ""
 msgid "Write a scorecard or PDF to FILE instead of stdout."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:900
+#: src/agent_aidf/cli/main.py:923
 msgid "Write a starter notebook for Google Colab, Kaggle and JupyterLab."
 msgstr ""
 
-#: src/agent_aidf/cli/main.py:917
+#: src/agent_aidf/cli/main.py:940
 msgid ""
 "Write the change without asking. Same confirmation rule as kob scan --yes."
 msgstr ""

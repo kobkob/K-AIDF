@@ -61,6 +61,7 @@ BUILTIN_COMMANDS: frozenset[str] = frozenset(
         "compile",
         "gen",
         "ext",
+        "hooks",
         "appliance",
         "help",
         "models",

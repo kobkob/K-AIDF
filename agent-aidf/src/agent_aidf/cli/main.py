@@ -874,6 +874,29 @@ def _build_cli_parser() -> argparse.ArgumentParser:
     )
     ext_list.add_argument("--json", action="store_true", help=_("Print the inventory as JSON."))
 
+    hooks_parser = command_parser(
+        subparsers, "hooks", help=_("Install Git hooks that enforce the K-AIDF checks.")
+    )
+    hooks_commands = hooks_parser.add_subparsers(dest="hooks_command", required=True)
+    for name, text in (
+        ("install", _("Install the pre-commit hook (and --pre-push) in a repository.")),
+        ("status", _("Show which K-AIDF hooks are installed.")),
+        ("uninstall", _("Remove the K-AIDF hooks and restore any hook they moved aside.")),
+    ):
+        hook_command = command_parser(hooks_commands, f"hooks {name}", help=text)
+        hook_command.add_argument("path", nargs="?", default=".")
+        if name == "install":
+            hook_command.add_argument(
+                "--pre-push",
+                action="store_true",
+                help=_("Also install the pre-push hook: the audit gate runs before a push."),
+            )
+            hook_command.add_argument(
+                "--force",
+                action="store_true",
+                help=_("Replace a hook kob did not install, keeping it as <hook>.kob-backup."),
+            )
+
     appliance_parser = command_parser(
         subparsers, "appliance", help=_("Bootstrap a K-AIDF appliance from a notebook.")
     )
@@ -1102,6 +1125,26 @@ def _print_mentor_turn(project_root: Path, turn) -> None:
         scorecard=_project_scorecard(project_root),
         status=status,
     )
+
+
+def _run_hooks_command(args) -> int:
+    from .. import hooks
+
+    try:
+        if args.hooks_command == "install":
+            messages = hooks.install(args.path, pre_push=args.pre_push, force=args.force)
+        elif args.hooks_command == "uninstall":
+            messages = hooks.uninstall(args.path)
+        else:
+            for stage, state in hooks.status(args.path).items():
+                print(f"{stage}: {state}")
+            return 0
+    except hooks.HookError as exc:
+        print(f"kob hooks: {exc}", file=sys.stderr)
+        return 2
+    for message in messages:
+        print(message)
+    return 0
 
 
 def _run_ext_list(*, as_json: bool) -> int:
@@ -1444,6 +1487,9 @@ def _run_cli(argv: list[str]) -> int:
 
     if args.command == "ext":
         return _run_ext_list(as_json=args.json)
+
+    if args.command == "hooks":
+        return _run_hooks_command(args)
 
     if args.command == "appliance":
         return _run_appliance_command(args, project_root)
