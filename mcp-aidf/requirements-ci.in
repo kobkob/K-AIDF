@@ -3,4 +3,4 @@
 mcp>=2,<3
 pytest
 pytest-cov>=7.0,<8
-ruff==0.17.6
+ruff==0.17.7
