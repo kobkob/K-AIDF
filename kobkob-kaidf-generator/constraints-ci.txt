@@ -4,5 +4,5 @@
 #
 #    pip-compile --extra=dev --output-file=constraints-ci.txt --strip-extras pyproject.toml requirements-ci.in
 #
-ruff==0.17.6
+ruff==0.17.8
     # via -r requirements-ci.in
