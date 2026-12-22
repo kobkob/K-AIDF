@@ -33,6 +33,7 @@ from ..audit import (
     print_audit_report,
     run_audit,
 )
+from ..board_pack import export_board_pack
 from ..controller import (
     OllamaChatController,
     apply_model_override,
@@ -843,6 +844,15 @@ def _build_cli_parser() -> argparse.ArgumentParser:
         ),
     )
 
+    audit_parser.add_argument(
+        "--export-board-pack",
+        metavar="DIR",
+        help=_(
+            "Write the board pack to DIR from this one audit run: scorecard.json (sealed), "
+            "dimensions.csv, executive-report.pdf and board-pack-fingerprint.json."
+        ),
+    )
+
     ui_help = _("Launch the mentor web UI (Maturity Model phases + mentor chat).")
     for name in ("ui", "serve"):
         ui_parser = command_parser(subparsers, name, help=ui_help)
@@ -1018,6 +1028,7 @@ def _run_audit_command(
     output_format: str | None = None,
     output: str | None = None,
     markdown: bool = False,
+    board_pack: str | None = None,
 ) -> int:
     fmt = output_format or ("json" if as_json else "text")
     if as_json and fmt != "json":
@@ -1035,6 +1046,11 @@ def _run_audit_command(
     except ValueError as exc:
         print(f"kob audit: {exc}", file=sys.stderr)
         return 2
+    if board_pack:
+        written = export_board_pack(result, board_pack)
+        print(f"Board pack written to {Path(board_pack).expanduser()}", file=sys.stderr)
+        for name in written:
+            print(f"  {name}", file=sys.stderr)
     if fmt == "scorecard":
         card = build_scorecard(result)
         if markdown:
@@ -1540,6 +1556,7 @@ def _run_cli(argv: list[str]) -> int:
             output_format=args.format,
             output=args.output,
             markdown=args.markdown,
+            board_pack=args.export_board_pack,
         )
 
     if args.command == "ext":
