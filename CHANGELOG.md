@@ -11,11 +11,18 @@ The format is based on Keep a Changelog and the workspace follows SemVer while i
 - `agent-aidf`: Crypto-Agility v1 (#186). `kob audit --crypto-policy standard|hybrid-pqc` checks the integrity records in `.kaidf/action-log.jsonl` and exits 1 when the policy fails. `hybrid-pqc` requires a sha256 + sha3_256 envelope that declares the `ed25519+ml-dsa-65` scheme. Signature bytes are not verified yet.
 - `agent-aidf`: KAIDF-AMM scorecard (#187). `kob audit --format scorecard` emits the 0-100 score, the per-dimension breakdown, the maturity level, the priority gaps and a sealed integrity envelope, as JSON or Markdown (`--markdown`). `kob audit --format pdf --output FILE` writes an executive PDF with a built-in generator and no external dependency.
 - `agent-aidf`: Git enforcement hooks (#188). `kob hooks install [--pre-push] [--force]`, `kob hooks status` and `kob hooks uninstall`. The pre-commit hook checks the `.kaidf/` contract, credentials in the staged diff and staged `.env` files. The opt-in pre-push hook runs the audit gate, which blocks on critical findings. A hook kob did not install is kept as `<hook>.kob-backup` with `--force`.
+- `agent-aidf`: `kob hooks run [--full] [--base REF]` runs the same deterministic checks on demand and in CI. `--base` diffs `REF...HEAD` (CI passes the pull request base); `--full` adds the audit gate. `kob hooks ci-template` writes `.github/workflows/kaidf-enforcement.yml`, a pull-request job that runs the full gate (#100).
+- `agent-aidf`: `kob audit --export-board-pack DIR` writes a board pack from one audit run: `scorecard.json` (sealed, with the repository fingerprint), `dimensions.csv`, `executive-report.pdf` and `board-pack-fingerprint.json`. The fingerprint is a SHA-256 over `HEAD` and every repository file, so re-exporting an unchanged repository reproduces every byte (#101).
 
 ### Changed
 
 - `agent-aidf`: action-log entries carry an `integrity` envelope (`digest_alg`, `digest`, `secondary_digest_alg`, `secondary_digest`, `signature_scheme`). Entries written before this change are unchanged and still valid.
 - The translation template is regenerated for the new command help.
+- `agent-aidf`: `.kaidf/contract.json`, instant and scanned app manifests, and `kob audit --json` output carry the crypto-agility `integrity` envelope. The QLoRA dataset rows are unchanged; its envelope is a sidecar, `datasets/qlora-corpus.jsonl.integrity.json` (#186). Readers that predate the envelope ignore the new key.
+
+### Fixed
+
+- `agent-aidf`: generator bridge tests no longer depend on a `kaidf_gen` installed in site-packages or on `PYTHONPATH`.
 
 ## [0.7.0-rc1] - 2026-12-05
 
