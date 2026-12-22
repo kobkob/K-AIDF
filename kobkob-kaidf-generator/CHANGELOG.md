@@ -6,6 +6,12 @@ The format is based on Keep a Changelog and the project follows SemVer while in 
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-22
+
+### Changed
+
+- Dependency bumps since 0.7.0-rc1: `packaging` 26.3 to 26.4 (#180), `ruff` 0.17.6 to 0.17.8 and `pyyaml` 6.0.4 to 6.0.5.
+
 ## [0.7.0-rc1] - 2026-12-05
 
 ### Changed

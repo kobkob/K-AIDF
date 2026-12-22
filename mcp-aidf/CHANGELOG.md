@@ -6,6 +6,12 @@ The format is based on Keep a Changelog and the project follows SemVer while in 
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-22
+
+### Changed
+
+- Dependency bumps since 0.7.0-rc1: the Python base image `07d4824` to `7032841` (#184), `pyyaml` 6.0.4 to 6.0.5 and `ruff` 0.17.6 to 0.17.8.
+
 ## [0.7.0-rc1] - 2026-12-05
 
 ### Added

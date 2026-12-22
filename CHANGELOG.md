@@ -6,6 +6,8 @@ The format is based on Keep a Changelog and the workspace follows SemVer while i
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-22
+
 ### Added
 
 - `agent-aidf`: Crypto-Agility v1 (#186). `kob audit --crypto-policy standard|hybrid-pqc` checks the integrity records in `.kaidf/action-log.jsonl` and exits 1 when the policy fails. `hybrid-pqc` requires a sha256 + sha3_256 envelope that declares the `ed25519+ml-dsa-65` scheme. Signature bytes are not verified yet.

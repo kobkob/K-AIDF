@@ -6,6 +6,8 @@ The format is based on Keep a Changelog and the project follows SemVer while in 
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-22
+
 ### Added
 
 - Crypto-Agility v1 (#186): integrity records carry a self-describing digest envelope (`digest_alg`, `digest`, `secondary_digest_alg`, `secondary_digest`, `signature_scheme`). Action-log entries are sha256 + sha3_256 sealed. Legacy `sha256:<hex>` records still verify. `kob audit --crypto-policy standard|hybrid-pqc` checks `.kaidf/action-log.jsonl` and exits 1 on failure. Signature bytes are not verified yet.
