@@ -8,6 +8,8 @@ test, the kobkob-kaidf-generator checkout named by KAIDF_GENERATOR_DIR when it e
 from __future__ import annotations
 
 import importlib
+import importlib.abc
+import importlib.machinery
 import subprocess
 import sys
 from pathlib import Path
@@ -21,12 +23,38 @@ cli_main = importlib.import_module("agent_aidf.cli.main")
 REPO_GENERATOR = Path(__file__).resolve().parents[2] / "kobkob-kaidf-generator"
 
 
+class _HideAmbientGenerator(importlib.abc.MetaPathFinder):
+    """Refuse a `kaidf_gen` found outside the test's own roots (stand-in or checkout).
+
+    A plain ``sys.modules["kaidf_gen"] = None`` would also block the override import the bridge
+    performs after the ambient import fails, so the stand-in tests could never load. This finder
+    hides only an ambient install (site-packages, a PYTHONPATH entry, ...) and leaves the stand-in
+    under tmp_path and the real checkout reachable.
+    """
+
+    def __init__(self, allowed_roots: tuple[Path, ...]):
+        self._allowed = tuple(root.resolve() for root in allowed_roots)
+
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname != "kaidf_gen":
+            return None
+        spec = importlib.machinery.PathFinder.find_spec(fullname, path)
+        if spec is None or spec.origin is None:
+            return spec
+        origin = Path(spec.origin).resolve()
+        if any(origin.is_relative_to(root) for root in self._allowed):
+            return spec
+        raise ModuleNotFoundError(f"ambient kaidf_gen hidden by the test: {origin}")
+
+
 @pytest.fixture(autouse=True)
-def _isolate_generator_import(monkeypatch: pytest.MonkeyPatch):
+def _isolate_generator_import(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     """Each test sees a clean import state; anything it loads is dropped afterwards."""
     for name in [m for m in sys.modules if m == "kaidf_gen" or m.startswith("kaidf_gen.")]:
         monkeypatch.delitem(sys.modules, name, raising=False)
     monkeypatch.delenv(bridge.GENERATOR_DIR_ENV, raising=False)
+    finder = _HideAmbientGenerator((tmp_path, REPO_GENERATOR))
+    monkeypatch.setattr(sys, "meta_path", [finder, *sys.meta_path])
     path_before = list(sys.path)
     yield
     sys.path[:] = path_before
