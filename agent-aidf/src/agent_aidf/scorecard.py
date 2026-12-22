@@ -43,6 +43,11 @@ def build_scorecard(result: AuditResult) -> dict[str, Any]:
         "dimensions": dimensions,
         "priority_gaps": gaps,
     }
+    return seal_card(body)
+
+
+def seal_card(body: dict[str, Any]) -> dict[str, Any]:
+    """``body`` plus the integrity block that seals it. The block is excluded from the digest."""
     envelope = seal(canonical_json(body))
     return {
         **body,
