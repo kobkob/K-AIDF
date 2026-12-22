@@ -25,12 +25,13 @@ and this module does not try to defeat it. Hooks are a local guard, not a server
 from __future__ import annotations
 
 import argparse
+import re
 import shlex
 import subprocess
 import sys
 from pathlib import Path
 
-from .audit import failed_checks, find_credentials, has_critical_findings, run_audit
+from .audit import AuditResult, failed_checks, find_credentials, has_critical_findings, run_audit
 
 MANAGED_MARKER = "# kob-managed-hook"
 HOOK_VERSION = 1
@@ -167,9 +168,23 @@ def status(path: str | Path) -> dict[str, str]:
     return result
 
 
-def _staged_added_lines(root: Path) -> dict[str, str]:
-    """The added lines of the staged diff, grouped by file."""
-    diff = _git(root, "diff", "--cached", "-U0", "--no-color", "--diff-filter=ACMR")
+def _diff_scope(root: Path, base: str | None) -> list[str]:
+    """What the diff covers: the index (local commit path), or ``base...HEAD`` (a branch in CI)."""
+    if base is None:
+        return ["--cached"]
+    if not base or base.startswith("-"):
+        raise HookError(f"--base needs a commit, not {base!r}")
+    try:
+        _git(root, "rev-parse", "--verify", "--quiet", f"{base}^{{commit}}")
+    except HookError as exc:
+        raise HookError(f"--base {base!r} is not a commit in this repository") from exc
+    return [f"{base}...HEAD"]
+
+
+def _staged_added_lines(root: Path, base: str | None = None) -> dict[str, str]:
+    """The added lines of the diff, grouped by file."""
+    scope = _diff_scope(root, base)
+    diff = _git(root, "diff", *scope, "-U0", "--no-color", "--diff-filter=ACMR")
     files: dict[str, list[str]] = {}
     current: str | None = None
     for line in diff.splitlines():
@@ -188,33 +203,129 @@ def _is_env_file(name: str) -> bool:
     return (base == ".env" or base.startswith(".env.")) and base not in _ENV_FILE_NAMES
 
 
+def _contract_problems(result: AuditResult) -> list[str]:
+    return [
+        f"contract: {check.detail}"
+        for _, check in failed_checks(result)
+        if check.id == "kaidf-scaffold"
+    ]
+
+
+def _diff_problems(root: Path, base: str | None) -> list[str]:
+    """Environment files and credentials that the diff adds."""
+    problems: list[str] = []
+    scope = _diff_scope(root, base)
+    names = _git(root, "diff", *scope, "--name-only", "--diff-filter=ACMR")
+    for name in names.splitlines():
+        if _is_env_file(name):
+            problems.append(f"{name}: environment file is staged")
+    for name, text in _staged_added_lines(root, base).items():
+        for label in find_credentials(text):
+            problems.append(f"{name}: {label} added in this commit")
+    return problems
+
+
+def _audit_problems(result: AuditResult) -> list[str]:
+    return [
+        f"audit: {check.title}: {check.detail}" for _, check in failed_checks(result, "critical")
+    ]
+
+
 def run_checks(path: str | Path, stage: str) -> list[str]:
     """The problems that block ``stage``. An empty list means the stage may proceed."""
     if stage not in STAGES:
         raise ValueError(f"unknown hook stage: {stage!r}")
     root = repo_root(path)
-    problems: list[str] = []
     has_scaffold = (root / ".kaidf").is_dir()
     result = run_audit(root) if has_scaffold or stage == PRE_PUSH else None
-
+    problems: list[str] = []
     if has_scaffold and result is not None:
-        for _, check in failed_checks(result):
-            if check.id == "kaidf-scaffold":
-                problems.append(f"contract: {check.detail}")
-
+        problems += _contract_problems(result)
     if stage == PRE_COMMIT:
-        staged = _git(root, "diff", "--cached", "--name-only", "--diff-filter=ACMR")
-        for name in staged.splitlines():
-            if _is_env_file(name):
-                problems.append(f"{name}: environment file is staged")
-        for name, text in _staged_added_lines(root).items():
-            for label in find_credentials(text):
-                problems.append(f"{name}: {label} added in this commit")
-    else:
-        if result is not None and has_critical_findings(result):
-            for _, check in failed_checks(result, "critical"):
-                problems.append(f"audit: {check.title}: {check.detail}")
+        problems += _diff_problems(root, None)
+    elif result is not None and has_critical_findings(result):
+        problems += _audit_problems(result)
     return problems
+
+
+def run_on_demand(path: str | Path, *, full: bool = False, base: str | None = None) -> list[str]:
+    """`kob hooks run`: the same deterministic checks, on demand and in CI.
+
+    Fast (default): the contract and the diff checks (credentials, environment files).
+    Full: also the audit gate, so the result matches what a push would be blocked on.
+
+    ``base`` names the commit a branch diverged from (CI passes the pull request's base SHA).
+    Without it the check reads the index, which is what the pre-commit hook reads.
+    """
+    root = repo_root(path)
+    has_scaffold = (root / ".kaidf").is_dir()
+    result = run_audit(root) if has_scaffold or full else None
+    problems: list[str] = []
+    if has_scaffold and result is not None:
+        problems += _contract_problems(result)
+    problems += _diff_problems(root, base)
+    if full and result is not None and has_critical_findings(result):
+        problems += _audit_problems(result)
+    return problems
+
+
+_CI_TEMPLATE = """\
+# Generated by `kob hooks ci-template`. Blocks a pull request that adds a credential, tracks an
+# environment file, breaks the .kaidf contract, or introduces a critical audit finding.
+# Make the job `kaidf-enforcement` a required status check in branch protection to enforce it.
+name: K-AIDF enforcement
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  kaidf-enforcement:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install kob
+        run: python -m pip install "{install_spec}"
+      - name: Run K-AIDF enforcement checks
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: kob hooks run --full --base "$BASE_SHA"
+"""
+
+_INSTALL_SPEC = re.compile(r"[A-Za-z0-9_.\-\[\]=<>!~, ]+")
+CI_WORKFLOW_PATH = Path(".github/workflows/kaidf-enforcement.yml")
+
+
+def ci_workflow(install_spec: str = "agent-aidf") -> str:
+    """The GitHub Actions workflow text. ``install_spec`` is the pip requirement for kob."""
+    if not _INSTALL_SPEC.fullmatch(install_spec):
+        raise HookError(f"install spec {install_spec!r} has characters a workflow cannot quote")
+    return _CI_TEMPLATE.replace("{install_spec}", install_spec)
+
+
+def write_ci_workflow(
+    path: str | Path,
+    *,
+    output: str | Path | None = None,
+    install_spec: str = "agent-aidf",
+    force: bool = False,
+) -> Path:
+    """Write the enforcement workflow. An existing file is kept unless ``force`` is set."""
+    text = ci_workflow(install_spec)
+    root = repo_root(path)
+    target = Path(output) if output is not None else root / CI_WORKFLOW_PATH
+    if target.exists() and not force:
+        raise HookError(f"{target} exists; rerun with --force to replace it")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(text, encoding="utf-8")
+    return target
 
 
 def main(argv: list[str] | None = None) -> int:

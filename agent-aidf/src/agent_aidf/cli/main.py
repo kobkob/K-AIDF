@@ -897,6 +897,47 @@ def _build_cli_parser() -> argparse.ArgumentParser:
                 help=_("Replace a hook kob did not install, keeping it as <hook>.kob-backup."),
             )
 
+    hooks_run = command_parser(
+        hooks_commands,
+        "hooks run",
+        help=_("Run the K-AIDF checks on demand, the same ones the hooks and CI enforce."),
+    )
+    hooks_run.add_argument("path", nargs="?", default=".")
+    hooks_run.add_argument(
+        "--full",
+        action="store_true",
+        help=_("Also run the audit gate: a critical finding blocks."),
+    )
+    hooks_run.add_argument(
+        "--base",
+        metavar="REF",
+        default=None,
+        help=_(
+            "Check the diff from REF to HEAD (CI passes the pull request base). Default: index."
+        ),
+    )
+    hooks_template = command_parser(
+        hooks_commands,
+        "hooks ci-template",
+        help=_("Write the GitHub Actions workflow that enforces the checks on pull requests."),
+    )
+    hooks_template.add_argument("path", nargs="?", default=".")
+    hooks_template.add_argument(
+        "--output",
+        metavar="FILE",
+        default=None,
+        help=_("Write here instead of .github/workflows/."),
+    )
+    hooks_template.add_argument(
+        "--install-spec",
+        metavar="SPEC",
+        default="agent-aidf",
+        help=_("pip requirement the workflow installs for kob (default: agent-aidf)."),
+    )
+    hooks_template.add_argument(
+        "--force", action="store_true", help=_("Replace an existing workflow file.")
+    )
+
     appliance_parser = command_parser(
         subparsers, "appliance", help=_("Bootstrap a K-AIDF appliance from a notebook.")
     )
@@ -1136,6 +1177,21 @@ def _run_hooks_command(args) -> int:
             messages = hooks.install(args.path, pre_push=args.pre_push, force=args.force)
         elif args.hooks_command == "uninstall":
             messages = hooks.uninstall(args.path)
+        elif args.hooks_command == "run":
+            problems = hooks.run_on_demand(args.path, full=args.full, base=args.base)
+            if problems:
+                print("kob hooks: blocked by K-AIDF checks:", file=sys.stderr)
+                for problem in problems:
+                    print(f"  - {problem}", file=sys.stderr)
+                return 1
+            print("kob hooks: K-AIDF checks passed" + (" (full)" if args.full else ""))
+            return 0
+        elif args.hooks_command == "ci-template":
+            written = hooks.write_ci_workflow(
+                args.path, output=args.output, install_spec=args.install_spec, force=args.force
+            )
+            print(f"CI workflow written to {written}")
+            return 0
         else:
             for stage, state in hooks.status(args.path).items():
                 print(f"{stage}: {state}")
