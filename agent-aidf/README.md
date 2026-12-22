@@ -217,7 +217,7 @@ All `kob` TUI and CLI-facing text is wrapped in `agent_aidf.i18n._()`, a thin `g
 
 To add a language:
 
-1. Generate/refresh the template: `xgettext --language=Python --keyword=_ -o src/agent_aidf/locale/agent_aidf.pot src/agent_aidf/cli/main.py`
+1. Regenerate the template from the whole package (see [docs/i18n.md](docs/i18n.md)); the README's single-file command dropped messages from the other modules.
 2. Seed a catalog from it, e.g. `msginit -l pt_BR -i src/agent_aidf/locale/agent_aidf.pot -o src/agent_aidf/locale/pt_BR/LC_MESSAGES/agent_aidf.po`
 3. Fill in the `msgstr` entries, then compile: `msgfmt -o src/agent_aidf/locale/pt_BR/LC_MESSAGES/agent_aidf.mo src/agent_aidf/locale/pt_BR/LC_MESSAGES/agent_aidf.po`
 4. Run `kob` with `LANGUAGE=pt_BR` (or `LANG=pt_BR.UTF-8`) set for `gettext.translation()` to pick up the new catalog.
