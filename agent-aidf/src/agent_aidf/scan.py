@@ -32,6 +32,7 @@ from typing import Any
 
 from .artifacts import document_problems, phase_templates, template_sections
 from .audit import find_credentials
+from .crypto_agility import seal_record, write_sidecar
 from .model_setup import (
     Chunk,
     ModelSetupError,
@@ -512,12 +513,11 @@ def write_outputs(plan: ScanPlan, scaffold: Path) -> list[str]:
         written.append(rel)
     dataset = scaffold / DATASET
     dataset.parent.mkdir(parents=True, exist_ok=True)
-    dataset.write_text(
-        "".join(
-            json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n" for row in qlora_rows(plan)
-        ),
-        encoding="utf-8",
+    dataset_text = "".join(
+        json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n" for row in qlora_rows(plan)
     )
+    dataset.write_bytes(dataset_text.encode("utf-8"))
+    write_sidecar(dataset, dataset_text.encode("utf-8"))
     written.append(str(DATASET))
     if profile_text is not None:
         profile_path.write_text(profile_text, encoding="utf-8")
@@ -561,6 +561,8 @@ def register_apps(plan: ScanPlan, scaffold: Path) -> list[str]:
             "url": None,
         }
         app_dir.mkdir(parents=True, exist_ok=True)
-        manifest.write_text(json.dumps(metadata, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        manifest.write_text(
+            json.dumps(seal_record(metadata), indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        )
         written.append(f"apps/{app_id}/app.json")
     return written

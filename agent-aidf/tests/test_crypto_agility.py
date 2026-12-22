@@ -225,3 +225,50 @@ def test_cli_json_output_includes_the_crypto_report(tmp_path: Path, capsys, monk
 
     assert payload["crypto_policy"]["policy"] == "standard"
     assert payload["crypto_policy"]["passed"] is True
+
+
+# --- v0.7 GA: envelopes on manifests, datasets and audit reports --------------------------------
+
+
+def test_sidecar_round_trip_detects_tampering(tmp_path: Path) -> None:
+    artifact = tmp_path / "corpus.jsonl"
+    artifact.write_bytes(b'{"row":1}\n')
+
+    ca.write_sidecar(artifact, b'{"row":1}\n')
+
+    assert ca.sidecar_path(artifact).name == "corpus.jsonl.integrity.json"
+    assert ca.verify_sidecar(artifact) is True
+    artifact.write_bytes(b'{"row":2}\n')
+    assert ca.verify_sidecar(artifact) is False
+
+
+def test_legacy_file_without_sidecar_is_not_a_failure(tmp_path: Path) -> None:
+    artifact = tmp_path / "old.jsonl"
+    artifact.write_bytes(b"{}\n")
+
+    assert ca.verify_sidecar(artifact) is None
+
+
+def test_damaged_sidecar_fails_closed(tmp_path: Path) -> None:
+    artifact = tmp_path / "corpus.jsonl"
+    artifact.write_bytes(b"{}\n")
+    ca.sidecar_path(artifact).write_text("not json", encoding="utf-8")
+
+    assert ca.verify_sidecar(artifact) is False
+
+
+def test_cli_audit_json_report_is_sealed_and_keeps_legacy_keys(
+    tmp_path: Path, capsys, monkeypatch
+) -> None:
+    (tmp_path / ".kaidf").mkdir()
+    monkeypatch.setattr(sys, "argv", ["kob", "audit", str(tmp_path), "--json"])
+    main()
+    payload = json.loads(capsys.readouterr().out)
+
+    # Legacy readers still find every key they read before the envelope existed.
+    assert "score" in payload and "max_score" in payload
+    assert payload["integrity"]["digest_alg"] == "sha256"
+    assert ca.verify_record(payload) is True
+
+    payload["score"] = payload["score"] + 1
+    assert ca.verify_record(payload) is False
