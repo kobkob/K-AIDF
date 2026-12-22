@@ -13,6 +13,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from .app_validation import AppSourceError, check_or_raise, validate_app_file
+from .crypto_agility import seal_record
 from .repo import resolve_repo_root
 from .runtime_state import atomic_write_text, read_state_object
 
@@ -461,7 +462,10 @@ def _scaffold_instant_app(root: Path, *, app_id: str, mode: str, kind: str) -> N
         "entrypoint": entrypoint,
         "url": url,
     }
-    _write(root / APP_METADATA_FILENAME, json.dumps(metadata, indent=2, sort_keys=True) + "\n")
+    _write(
+        root / APP_METADATA_FILENAME,
+        json.dumps(seal_record(metadata), indent=2, sort_keys=True) + "\n",
+    )
     _write(
         root / "README.md",
         (

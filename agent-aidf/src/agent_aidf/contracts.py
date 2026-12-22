@@ -5,6 +5,7 @@ import re
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+from .crypto_agility import seal_record
 from .instant_apps import get_instant_app, load_instant_app_runtime
 from .mentor import load_mentor_state
 from .repo import resolve_repo_root
@@ -308,7 +309,8 @@ def _write_contract_files(contract: BasicContract) -> None:
         "phases": [asdict(phase) for phase in contract.phases],
     }
     atomic_write_text(
-        contract.root / CONTRACT_FILENAME, json.dumps(payload, indent=2, sort_keys=True) + "\n"
+        contract.root / CONTRACT_FILENAME,
+        json.dumps(seal_record(payload), indent=2, sort_keys=True) + "\n",
     )
     atomic_write_text(contract.root / CONTRACT_MARKDOWN_FILENAME, _contract_markdown(contract))
     atomic_write_text(contract.root / QUIZ_FILENAME, _quiz_markdown(contract))

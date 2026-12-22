@@ -29,6 +29,7 @@ import hashlib
 import json
 import re
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Callable, Iterable, Protocol
 
 SIGNATURE_SCHEME_NONE = "none"
@@ -233,6 +234,47 @@ def parse_envelope(value: Any) -> Envelope:
     if scheme not in KNOWN_SIGNATURE_SCHEMES:
         raise EnvelopeError(f"unknown signature scheme: {scheme!r}")
     return Envelope(digest_alg, digest, secondary_alg, secondary, scheme)
+
+
+# ---- sidecar envelopes for byte-oriented artifacts --------------------------------------------
+#
+# A JSONL dataset is read line by line by trainers, so an envelope cannot be embedded in it
+# without changing the data. The envelope goes in a sidecar next to the file instead:
+# ``<name>.integrity.json`` holds the envelope over the file's exact bytes. Legacy readers never
+# open the sidecar, so they are unaffected.
+
+SIDECAR_SUFFIX = ".integrity.json"
+
+
+def sidecar_path(path: str | Path) -> Path:
+    target = Path(path)
+    return target.with_name(target.name + SIDECAR_SUFFIX)
+
+
+def write_sidecar(path: str | Path, data: bytes) -> Envelope:
+    """Seal ``data`` (the exact bytes already written to ``path``) in ``path``'s sidecar."""
+    target = Path(path)
+    envelope = seal(data)
+    payload = {"file": target.name, "integrity": envelope.to_dict()}
+    sidecar_path(target).write_text(
+        json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    return envelope
+
+
+def verify_sidecar(path: str | Path) -> bool | None:
+    """True/False when a sidecar exists and does/does not match the file; None when absent."""
+    target = Path(path)
+    sidecar = sidecar_path(target)
+    if not sidecar.is_file():
+        return None
+    try:
+        payload = json.loads(sidecar.read_text(encoding="utf-8"))
+        envelope = parse_envelope(payload.get("integrity"))
+        data = target.read_bytes()
+    except (OSError, ValueError, AttributeError):
+        return False
+    return envelope.verify(data)
 
 
 # ---- crypto-policy conformance -------------------------------------------------------------

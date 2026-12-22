@@ -289,3 +289,22 @@ def test_scan_needs_a_kaidf_scaffold(tmp_path: Path, capsys) -> None:
 
     assert cli_main._run_cli(["--project", str(tmp_path), "scan", "--dry-run"]) == 2
     assert "kob init" in capsys.readouterr().err
+
+
+def test_dataset_sidecar_seals_the_exact_bytes_written(project: Path) -> None:
+    from agent_aidf.crypto_agility import sidecar_path, verify_sidecar
+
+    scaffold = _scaffold(project)
+    plan = extract(project, scaffold)
+    compute(plan, scaffold)
+    write_outputs(plan, scaffold)
+    dataset = scaffold / "datasets" / "qlora-corpus.jsonl"
+
+    assert sidecar_path(dataset).is_file()
+    assert verify_sidecar(dataset) is True
+    # Every training row is untouched: no integrity key leaks into the data.
+    for line in dataset.read_text(encoding="utf-8").splitlines():
+        assert "integrity" not in json.loads(line)
+
+    dataset.write_text(dataset.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+    assert verify_sidecar(dataset) is False

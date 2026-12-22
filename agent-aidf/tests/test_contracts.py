@@ -3,7 +3,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from agent_aidf.contracts import create_basic_contract, get_contract, list_contracts
+from agent_aidf.contracts import create_basic_contract, get_contract, list_contracts, load_contract
+from agent_aidf.crypto_agility import verify_record
 from agent_aidf.instant_apps import stop_instant_app
 from agent_aidf.mentor import continue_mentor_workflow
 
@@ -97,3 +98,22 @@ def test_create_basic_contract_uses_mentor_state_and_current_app_context(tmp_pat
     assert loaded.current_app_id == "mentor-web-app"
     assert list_contracts(repo)[0].contract_id == contract.contract_id
     stop_instant_app(repo, "mentor-web-app")
+
+
+def test_contract_json_carries_a_verifiable_envelope_and_still_loads(tmp_path: Path) -> None:
+    repo = _build_repo(tmp_path)
+    create_basic_contract(
+        repo,
+        contract_id="basic-mentor-contract",
+        brief="Create a mentor-led contract for a quiz-driven localhost workflow.",
+    )
+    contract_dir = repo / "contracts" / "basic-mentor-contract"
+    payload = json.loads((contract_dir / "contract.json").read_text(encoding="utf-8"))
+
+    assert verify_record(payload) is True
+    assert payload["integrity"]["digest_alg"] == "sha256"
+
+    loaded = load_contract(contract_dir)
+    assert loaded is not None
+    assert loaded.contract_id == "basic-mentor-contract"
+    assert len(loaded.phases) == 5

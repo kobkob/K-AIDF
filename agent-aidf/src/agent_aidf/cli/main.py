@@ -39,7 +39,7 @@ from ..controller import (
     build_controller,
     explicit_local_model,
 )
-from ..crypto_agility import CRYPTO_POLICIES
+from ..crypto_agility import CRYPTO_POLICIES, seal_record
 from ..extensions.extension_loader import active_registry, inventory, render_inventory_text
 from ..generator_bridge import (
     GeneratorError,
@@ -1013,6 +1013,7 @@ def _run_audit_command(
         payload = result.to_dict()
         if crypto is not None:
             payload["crypto_policy"] = crypto.to_dict()
+        payload = seal_record(payload)
         print(json.dumps(payload, ensure_ascii=False, indent=2))
     else:
         print_audit_report(result, Console(), severity)
