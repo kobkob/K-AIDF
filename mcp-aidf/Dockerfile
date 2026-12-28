@@ -3,7 +3,7 @@
 # mcp-aidf/docker-compose.yml and deploy/easypanel/easypanel.json set this context.
 
 # Stage 1: build the agent-aidf wheel. Nothing from this stage but the wheel reaches the runtime.
-FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34 AS builder
+FROM python:3.11-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d AS builder
 
 ENV PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
@@ -14,7 +14,7 @@ COPY agent-aidf /src/agent-aidf
 RUN python -m build --wheel --outdir /dist /src/agent-aidf
 
 # Stage 2: the runtime image.
-FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+FROM python:3.11-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
