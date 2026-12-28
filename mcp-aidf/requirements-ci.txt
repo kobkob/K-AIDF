@@ -67,9 +67,9 @@ markupsafe==3.0.4
     #   flask
     #   jinja2
     #   werkzeug
-mcp==2.3.0
+mcp==2.4.1
     # via -r requirements-ci.in
-mcp-types==2.3.0
+mcp-types==2.4.1
     # via mcp
 opentelemetry-api==1.45.2
     # via mcp
@@ -99,7 +99,7 @@ pytest-cov==7.1.0
     # via -r requirements-ci.in
 python-multipart==0.0.34
     # via mcp
-pyyaml==6.0.4
+pyyaml==6.0.5
     # via -r requirements.txt
 referencing==0.37.0
     # via
